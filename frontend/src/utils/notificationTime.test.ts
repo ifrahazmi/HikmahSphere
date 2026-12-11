@@ -1,4 +1,9 @@
-import { formatNotificationAgeAndTime, groupNotificationsByDate } from './notificationTime';
+import {
+  formatNotificationAgeAndTime,
+  getStartOfCurrentDayIso,
+  groupNotificationsByDate,
+  isPreviousDayNotification,
+} from './notificationTime';
 
 describe('notificationTime utility', () => {
   const fixedNow = new Date('2026-12-11T18:00:00.000Z');
@@ -63,6 +68,27 @@ describe('notificationTime utility', () => {
     const formatted = formatNotificationAgeAndTime('not-a-date', fixedNow);
     expect(formatted.isValid).toBe(false);
     expect(formatted.displayText).toBe('Unknown time');
+  });
+
+  it('distinguishes previous-day notifications from current-day notifications using local midnight', () => {
+    const localTodayStart = new Date(
+      fixedNow.getFullYear(),
+      fixedNow.getMonth(),
+      fixedNow.getDate(),
+      0,
+      0,
+      0,
+      0
+    );
+    const justBeforeMidnight = new Date(localTodayStart.getTime() - 1).toISOString();
+    const atMidnightToday = localTodayStart.toISOString();
+    const laterToday = new Date(localTodayStart.getTime() + 60 * 60 * 1000).toISOString();
+
+    expect(getStartOfCurrentDayIso(fixedNow)).toBe(atMidnightToday);
+    expect(isPreviousDayNotification(justBeforeMidnight, fixedNow)).toBe(true);
+    expect(isPreviousDayNotification(atMidnightToday, fixedNow)).toBe(false);
+    expect(isPreviousDayNotification(laterToday, fixedNow)).toBe(false);
+    expect(isPreviousDayNotification('invalid-ts', fixedNow)).toBe(false);
   });
 });
 

@@ -18,6 +18,20 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const getStartOfLocalDayMs = (date: Date): number =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 
+export const getStartOfCurrentDayIso = (now: Date = new Date()): string =>
+  new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+
+export const isPreviousDayNotification = (
+  dateString: string,
+  now: Date = new Date()
+): boolean => {
+  const timestampMs = new Date(dateString).getTime();
+  if (Number.isNaN(timestampMs)) {
+    return false;
+  }
+  return timestampMs < getStartOfLocalDayMs(now);
+};
+
 export const getLocalDateKey = (date: Date): string => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');

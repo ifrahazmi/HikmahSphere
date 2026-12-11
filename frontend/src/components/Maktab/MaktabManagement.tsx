@@ -695,53 +695,58 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
 
       {/* Action Buttons + Controls */}
       {((isAdmin && showRecordButtons) || showFilters || canExport) && (
-        <div className="flex flex-col sm:flex-row flex-wrap gap-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 min-w-0">
           {isAdmin && showRecordButtons && (
-            <>
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto">
               <button
+                type="button"
                 onClick={() => setShowCollectionModal(true)}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-lg hover:from-indigo-700 hover:to-violet-700 transition-all font-semibold shadow-sm hover:shadow-md active:scale-95"
+                className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2.5 text-xs sm:text-sm bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-xl hover:from-indigo-700 hover:to-violet-700 transition-all font-semibold shadow-sm hover:shadow-md active:scale-95"
               >
-                <ArrowUpOnSquareIcon className="h-4 w-4" />
-                <span>Record Contribution</span>
+                <ArrowUpOnSquareIcon className="h-4 w-4 shrink-0" />
+                <span className="truncate">Record Contribution</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => setShowSpendingModal(true)}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm bg-gradient-to-r from-red-600 to-orange-600 text-white rounded-lg hover:from-red-700 hover:to-orange-700 transition-all font-semibold shadow-sm hover:shadow-md active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2.5 text-xs sm:text-sm bg-gradient-to-r from-red-600 to-orange-600 text-white rounded-xl hover:from-red-700 hover:to-orange-700 transition-all font-semibold shadow-sm hover:shadow-md active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                 disabled={maktabStats.currentBalance <= 0}
               >
-                <ArrowDownOnSquareIcon className="h-4 w-4" />
-                <span>Record Spending</span>
+                <ArrowDownOnSquareIcon className="h-4 w-4 shrink-0" />
+                <span className="truncate">Record Spending</span>
               </button>
-            </>
+            </div>
           )}
 
-          <div className="flex-1" />
+          <div className="hidden sm:block sm:flex-1" />
 
           {/* Filters */}
           {showFilters && (
-            <div className="flex flex-row flex-wrap items-center gap-2">
-              <div className="flex items-center gap-2 bg-white rounded-xl border border-gray-200 p-1 overflow-x-auto">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto min-w-0">
+              <div className="grid grid-cols-3 sm:flex sm:items-center gap-1 bg-white rounded-xl border border-gray-200 p-1 w-full sm:w-auto">
                 <button
+                  type="button"
                   onClick={() => setFilterType('all')}
-                  className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                  className={`px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors text-center whitespace-nowrap ${
                     filterType === 'all' ? 'bg-indigo-100 text-indigo-700' : 'text-gray-600 hover:bg-gray-100'
                   }`}
                 >
                   All Types
                 </button>
                 <button
+                  type="button"
                   onClick={() => setFilterType('collection')}
-                  className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                  className={`px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors text-center whitespace-nowrap ${
                     filterType === 'collection' ? 'bg-green-100 text-green-700' : 'text-gray-600 hover:bg-gray-100'
                   }`}
                 >
                   Contributions
                 </button>
                 <button
+                  type="button"
                   onClick={() => setFilterType('spending')}
-                  className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                  className={`px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors text-center whitespace-nowrap ${
                     filterType === 'spending' ? 'bg-red-100 text-red-700' : 'text-gray-600 hover:bg-gray-100'
                   }`}
                 >
@@ -749,10 +754,11 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
                 </button>
               </div>
 
-              <div className="flex items-center gap-1.5 bg-white rounded-xl border border-gray-200 p-1 overflow-x-auto max-w-full">
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 bg-white rounded-xl border border-gray-200 p-1 w-full sm:w-auto">
                 <button
+                  type="button"
                   onClick={() => setFilterFundCategory('all')}
-                  className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
+                  className={`flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap text-center ${
                     filterFundCategory === 'all' ? 'bg-indigo-100 text-indigo-700' : 'text-gray-600 hover:bg-gray-100'
                   }`}
                 >
@@ -761,8 +767,9 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
                 {MAKTAB_FUND_CATEGORY_META.map((cat) => (
                   <button
                     key={cat.value}
+                    type="button"
                     onClick={() => setFilterFundCategory(cat.value)}
-                    className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
+                    className={`flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap text-center ${
                       filterFundCategory === cat.value
                         ? cat.pillBgClass
                         : 'text-gray-600 hover:bg-gray-100'
@@ -773,11 +780,11 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
                 ))}
               </div>
 
-              <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+              <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
                 <select
                   value={filterFrequency}
                   onChange={(e) => setFilterFrequency(e.target.value as 'all' | 'One-time' | 'Monthly')}
-                  className="flex-1 sm:flex-none px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                  className="w-full sm:w-auto min-w-0 px-3 py-2 border border-gray-300 rounded-xl text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 >
                   <option value="all">All Frequencies</option>
                   <option value="One-time">One-time</option>
@@ -786,7 +793,7 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
                 <select
                   value={filterCategory}
                   onChange={(e) => setFilterCategory(e.target.value as 'all' | SpendingCategory)}
-                  className="flex-1 sm:flex-none px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                  className="w-full sm:w-auto min-w-0 px-3 py-2 border border-gray-300 rounded-xl text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 >
                   <option value="all">All Categories</option>
                   {SPENDING_CATEGORIES.map((cat) => (
@@ -1057,7 +1064,7 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
             </div>
 
             {/* Mobile Card View */}
-            <div className="md:hidden space-y-3">
+            <div className="md:hidden space-y-3 p-3 sm:p-4">
               {filteredTransactions.map((t) => (
                 <div
                   key={t._id}
@@ -1263,15 +1270,15 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
 
       {/* Edit Transaction Modal */}
       {showEditModal && editingTransaction && isAdmin && (
-        <div className="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center p-6 border-b sticky top-0 bg-white">
-              <h3 className="text-xl font-bold text-gray-900">Edit Transaction</h3>
-              <button onClick={() => setShowEditModal(false)} className="text-gray-400 hover:text-gray-600">
+        <div className="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-end sm:items-center justify-center p-0 sm:p-4 z-[70]">
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl max-w-lg w-full shadow-2xl max-h-[92dvh] sm:max-h-[90dvh] flex flex-col overflow-hidden">
+            <div className="flex justify-between items-center p-4 sm:p-6 border-b bg-white shrink-0">
+              <h3 className="text-lg sm:text-xl font-bold text-gray-900">Edit Transaction</h3>
+              <button onClick={() => setShowEditModal(false)} className="text-gray-400 hover:text-gray-600 p-1 rounded-lg hover:bg-gray-100">
                 <XMarkIcon className="w-6 h-6" />
               </button>
             </div>
-            <form onSubmit={handleUpdateTransaction} className="p-6 space-y-4">
+            <form onSubmit={handleUpdateTransaction} className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   {editingTransaction.type === 'collection' ? 'Contributor Name' : 'Recipient Name'}
@@ -1557,17 +1564,17 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
                 <p className="text-xs text-gray-500 mt-1">JPEG, PNG, or PDF. Max 2MB.</p>
               </div>
 
-              <div className="flex gap-3 pt-4">
+              <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-4 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
                 <button
                   type="button"
                   onClick={() => setShowEditModal(false)}
-                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-medium"
+                  className="w-full sm:flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors font-medium"
+                  className="w-full sm:flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors font-medium"
                 >
                   Save Changes
                 </button>

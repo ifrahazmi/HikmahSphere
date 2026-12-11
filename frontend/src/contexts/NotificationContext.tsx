@@ -8,6 +8,7 @@ import { playAdhanAudio, setupAdhanAudioUnlock } from '../utils/adhanAudio';
 import { queueAdhanPlayback } from '../utils/adhanPlayback';
 import { hasAdhanFiredToday, markAdhanFiredToday } from '../utils/adhanStorage';
 import { resolveForegroundPushHaptic, resolveOsNotificationVibrate, resolveSystemNotificationHaptic, triggerHaptic } from '../utils/hapticFeedback';
+import { getStartOfCurrentDayIso, isPreviousDayNotification } from '../utils/notificationTime';
 
 export interface Notification {
   id: string;
@@ -25,6 +26,7 @@ interface NotificationContextType {
   markAsRead: (id: string) => void;
   markAllAsRead: () => void;
   deleteNotification: (id: string) => void;
+  clearPreviousNotifications: () => Promise<number>;
   addSystemNotification: (title: string, body: string, type?: 'info' | 'alert' | 'success', data?: any) => void;
   refreshHistory: () => Promise<void>;
 }
@@ -554,6 +556,47 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
     }
   }, []);
 
+  const clearPreviousNotifications = useCallback(async (): Promise<number> => {
+    const now = new Date();
+    const cutoffIso = getStartOfCurrentDayIso(now);
+    let removedCount = 0;
+
+    setNotifications(prev => {
+      const remaining = prev.filter(n => !isPreviousDayNotification(n.timestamp, now));
+      removedCount = prev.length - remaining.length;
+      return remaining;
+    });
+
+    const authToken = localStorage.getItem('token');
+    if (!authToken) {
+      return removedCount;
+    }
+
+    try {
+      const response = await fetch(
+        `${API_URL}/notifications/history/previous-days?before=${encodeURIComponent(cutoffIso)}`,
+        {
+          method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${authToken}`,
+          },
+        }
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+        const serverDeleted = Number(data?.data?.deletedCount);
+        if (!Number.isNaN(serverDeleted) && serverDeleted > removedCount) {
+          return serverDeleted;
+        }
+      }
+    } catch (error) {
+      console.error('Failed to clear previous notifications', error);
+    }
+
+    return removedCount;
+  }, []);
+
   const addSystemNotification = useCallback((title: string, body: string, type: 'info' | 'alert' | 'success' = 'info', data?: any) => {
     const stableId = typeof data?.notificationId === 'string' && data.notificationId.trim()
       ? data.notificationId.trim()
@@ -605,6 +648,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
       markAsRead,
       markAllAsRead,
       deleteNotification,
+      clearPreviousNotifications,
       addSystemNotification,
       refreshHistory: syncServerHistory,
     }}>

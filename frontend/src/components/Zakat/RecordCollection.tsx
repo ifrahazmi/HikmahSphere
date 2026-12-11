@@ -380,11 +380,17 @@ const RecordCollection: React.FC<RecordCollectionProps> = ({ onSuccess, onClose 
   const isQRScanner = formData.paymentMethod === 'QR Scanner';
 
   return (
-    <div className="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-end sm:items-center justify-center p-0 sm:p-4 z-50">
-      <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full sm:max-w-3xl sm:my-8 shadow-2xl lg:max-w-xl max-h-[85vh] flex flex-col">
-        <div className="flex justify-between items-center p-4 border-b border-gray-200 flex-shrink-0">
-          <div className="flex items-center gap-2">
-            <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-xl flex items-center justify-center flex-shrink-0">
+    <div
+      className="fixed inset-0 bg-gray-900/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4 z-[70] overflow-hidden overscroll-contain"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-t-2xl sm:rounded-2xl w-full min-w-0 sm:max-w-xl shadow-2xl max-h-[90dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex justify-between items-center p-4 sm:px-5 border-b border-gray-200 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-xl flex items-center justify-center shrink-0">
               <ArrowUpOnSquareIcon className="w-5 h-5 text-white" />
             </div>
             <div className="min-w-0 flex-1">
@@ -392,12 +398,13 @@ const RecordCollection: React.FC<RecordCollectionProps> = ({ onSuccess, onClose 
               <p className="text-xs text-gray-500 truncate">Add new zakat payment</p>
             </div>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors p-2 hover:bg-gray-100 rounded-lg flex-shrink-0">
+          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors p-2 hover:bg-gray-100 rounded-lg shrink-0">
             <XMarkIcon className="w-6 h-6" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-4 space-y-3 overflow-y-auto flex-1">
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 sm:p-5 space-y-3">
           {/* Donor Name with Autocomplete */}
           <div className="relative" ref={suggestionsRef}>
             <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">
@@ -476,8 +483,8 @@ const RecordCollection: React.FC<RecordCollectionProps> = ({ onSuccess, onClose 
 
             {selectedDonor && (
               <div className="mt-2 p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
-                <div className="flex items-center gap-2 text-sm text-emerald-800">
-                  <CheckCircleIcon className="w-4 h-4" />
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm text-emerald-800">
+                  <CheckCircleIcon className="w-4 h-4 shrink-0" />
                   <span className="font-medium">Existing donor selected</span>
                   <span className="text-emerald-600">
                     ({selectedDonor.donationCount} donations, ₹{selectedDonor.totalDonated.toLocaleString('en-IN')} total)
@@ -565,8 +572,8 @@ const RecordCollection: React.FC<RecordCollectionProps> = ({ onSuccess, onClose 
           </div>
 
           {/* Amount and Date */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="min-w-0">
               <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">
                 Amount (₹) <span className="text-red-500">*</span>
               </label>
@@ -577,12 +584,12 @@ const RecordCollection: React.FC<RecordCollectionProps> = ({ onSuccess, onClose 
                 placeholder="Enter amount"
                 min="0.01"
                 step="0.01"
-                className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm sm:text-base"
                 required
               />
             </div>
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
+            <div className="min-w-0">
+              <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2">
                 Payment Date <span className="text-red-500">*</span>
               </label>
               <input
@@ -590,7 +597,7 @@ const RecordCollection: React.FC<RecordCollectionProps> = ({ onSuccess, onClose 
                 value={formData.paymentDate}
                 onChange={(e) => handleInputChange('paymentDate', e.target.value)}
                 max={new Date().toISOString().split('T')[0]}
-                className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm sm:text-base"
                 required
               />
             </div>
@@ -807,14 +814,15 @@ const RecordCollection: React.FC<RecordCollectionProps> = ({ onSuccess, onClose 
               {formData.notes.length}/1000 characters
             </p>
           </div>
+          </div>
 
-          {/* Submit Button */}
-          <div className="flex gap-3 pt-4">
+          {/* Pinned Footer Buttons */}
+          <div className="shrink-0 border-t border-gray-200 bg-gray-50 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-row gap-2.5 sm:gap-3">
             {onClose && (
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 px-6 py-3 border-2 border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-semibold"
+                className="flex-1 px-4 py-2.5 sm:py-3 border-2 border-gray-300 bg-white text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-semibold text-sm sm:text-base"
               >
                 Cancel
               </button>
@@ -822,7 +830,7 @@ const RecordCollection: React.FC<RecordCollectionProps> = ({ onSuccess, onClose 
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex-1 px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl hover:from-emerald-700 hover:to-teal-700 transition-all font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="flex-1 px-4 py-2.5 sm:py-3 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl hover:from-emerald-700 hover:to-teal-700 transition-all font-semibold text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 sm:gap-2"
             >
               {isSubmitting ? (
                 <>
@@ -831,8 +839,8 @@ const RecordCollection: React.FC<RecordCollectionProps> = ({ onSuccess, onClose 
                 </>
               ) : (
                 <>
-                  <CheckCircleIcon className="w-5 h-5" />
-                  Record Collection
+                  <CheckCircleIcon className="w-5 h-5 shrink-0" />
+                  <span className="truncate">Record Collection</span>
                 </>
               )}
             </button>
