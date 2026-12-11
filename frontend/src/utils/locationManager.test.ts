@@ -184,6 +184,56 @@ describe('locationManager utility', () => {
       expect(result.status).toBe('denied');
       expect(result.message).toContain('denied');
     });
+
+    it('skips getCurrentPosition during silentOnly 2-hour checks when permission is prompt', async () => {
+      const mockGetCurrentPosition = jest.fn();
+      // @ts-ignore
+      navigator.geolocation = {
+        getCurrentPosition: mockGetCurrentPosition,
+      };
+      // @ts-ignore
+      navigator.permissions = {
+        query: jest.fn().mockResolvedValue({ state: 'prompt' }),
+      };
+
+      const result = await checkLocationAccess({ force: true, silentOnly: true });
+      expect(result.status).toBe('prompt');
+      expect(mockGetCurrentPosition).not.toHaveBeenCalled();
+    });
+
+    it('runs getCurrentPosition during silentOnly 2-hour checks when permission is granted', async () => {
+      const mockGetCurrentPosition = jest.fn((success) => {
+        success({
+          coords: {
+            latitude: 19.076,
+            longitude: 72.8777,
+          },
+        });
+      });
+      // @ts-ignore
+      navigator.geolocation = {
+        getCurrentPosition: mockGetCurrentPosition,
+      };
+      // @ts-ignore
+      navigator.permissions = {
+        query: jest.fn().mockResolvedValue({ state: 'granted' }),
+      };
+
+      const reverseGeocode = jest.fn().mockResolvedValue({
+        city: 'Mumbai',
+        country: 'India',
+      });
+
+      const result = await checkLocationAccess({
+        force: true,
+        silentOnly: true,
+        reverseGeocode,
+      });
+
+      expect(mockGetCurrentPosition).toHaveBeenCalled();
+      expect(result.status).toBe('granted');
+      expect(result.location?.city).toBe('Mumbai');
+    });
   });
 });
 

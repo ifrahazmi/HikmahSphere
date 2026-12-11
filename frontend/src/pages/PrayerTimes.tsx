@@ -34,9 +34,12 @@ import {
   checkLocationAccess,
   shouldCheckLocationAccess,
   recordLocationCheck,
+  queryGeolocationPermissionState,
   TWO_HOURS_MS,
   UserLocation,
+  LocationMode,
 } from '../utils/locationManager';
+import LocationPermissionModal from '../components/Prayer/LocationPermissionModal';
 
 interface HijriDate {
   day: string;
@@ -603,6 +606,11 @@ const PrayerTimes: React.FC = () => {
   const [activeFlippedCard, setActiveFlippedCard] = useState<string | null>(null);
   const [openGuideCard, setOpenGuideCard] = useState<string | null>(null);
   const [locationPermissionNeeded, setLocationPermissionNeeded] = useState(false);
+  const [locationBootstrapped, setLocationBootstrapped] = useState(false);
+  const [showLocationModal, setShowLocationModal] = useState(false);
+  const [locationModalBlocked, setLocationModalBlocked] = useState(false);
+  const [isRequestingLocation, setIsRequestingLocation] = useState(false);
+  const [locationModalError, setLocationModalError] = useState<string | null>(null);
   const allowDurableClientCacheRef = useRef(true);
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -836,11 +844,44 @@ const PrayerTimes: React.FC = () => {
     }
   }, []);
 
+  const persistLocationPermissionState = useCallback(async (
+    permission: 'granted' | 'denied' | 'default' | 'unknown'
+  ) => {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try {
+        const key = user?.id
+          ? `hikmahsphere_location_permission_${user.id}`
+          : 'hikmahsphere_location_permission_guest';
+        window.localStorage.setItem(key, permission);
+      } catch {
+        // ignore storage failures
+      }
+    }
+
+    if (!user?.id) return;
+    const token = localStorage.getItem('token');
+    if (!token) return;
+
+    try {
+      await fetch(`${API_URL}/users/${user.id}/location-permission`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ permission }),
+      });
+    } catch (err) {
+      console.warn('Failed to save location permission state:', err);
+    }
+  }, [user?.id]);
+
   const persistUserLocation = useCallback(async (
     lat: number,
     lon: number,
     city?: string,
     country?: string,
+    mode: LocationMode = 'gps',
   ) => {
     if (!user?.id) return;
     const token = localStorage.getItem('token');
@@ -859,6 +900,8 @@ const PrayerTimes: React.FC = () => {
           longitude: lon,
           city,
           country,
+          mode,
+          ...(mode === 'gps' ? { locationPermission: 'granted' } : {}),
           method: calculationMethod,
           school,
         }),
@@ -880,6 +923,7 @@ const PrayerTimes: React.FC = () => {
 
     const bootstrapLocation = async () => {
       setLoading(true);
+      setLocationBootstrapped(false);
 
       // Fast-load previously saved city or coordinates from local storage
       const stored = getStoredUserLocation();
@@ -891,8 +935,16 @@ const PrayerTimes: React.FC = () => {
         if (stored.country) setDetectedCountry(stored.country);
       }
 
-      // Logged-in: prefer saved DB location so we skip GPS and load from cache.
+      // Logged-in: prefer saved DB location & saved permission state.
       if (user?.id) {
+        let savedPermission: string = 'unknown';
+        try {
+          const cachedPerm = window.localStorage?.getItem(`hikmahsphere_location_permission_${user.id}`);
+          if (cachedPerm) savedPermission = cachedPerm;
+        } catch {
+          // ignore
+        }
+
         const token = localStorage.getItem('token');
         if (token) {
           try {
@@ -901,6 +953,18 @@ const PrayerTimes: React.FC = () => {
             });
             if (response.ok) {
               const payload = await response.json();
+              if (typeof payload?.locationPermission === 'string') {
+                savedPermission = payload.locationPermission;
+                try {
+                  window.localStorage?.setItem(
+                    `hikmahsphere_location_permission_${user.id}`,
+                    savedPermission
+                  );
+                } catch {
+                  // ignore
+                }
+              }
+
               const saved = payload?.location;
               if (
                 !cancelled
@@ -915,12 +979,13 @@ const PrayerTimes: React.FC = () => {
                   lon: Number(saved.longitude),
                   city: saved.city,
                   country: saved.country,
-                  mode: 'custom',
+                  mode: saved.mode === 'custom' ? 'custom' : 'gps',
                 };
                 setLocation(dbLoc);
                 saveStoredUserLocation(dbLoc);
                 if (saved.city) setCityQuery(saved.city);
                 if (saved.country) setDetectedCountry(saved.country);
+                setLocationBootstrapped(true);
                 return;
               }
             }
@@ -931,53 +996,83 @@ const PrayerTimes: React.FC = () => {
 
         if (cancelled) return;
 
-        // If local storage already had a valid location, use it
+        // If local storage already had a valid location, use it without prompting again
         if (stored && Number.isFinite(stored.lat) && Number.isFinite(stored.lon)) {
+          setLocationBootstrapped(true);
           return;
         }
 
-        // No saved location — ask every visit until granted.
+        // Permission was already denied and saved in backend -> do not auto-popup again on revisit
+        if (savedPermission === 'denied') {
+          allowDurableClientCacheRef.current = false;
+          setLocationPermissionNeeded(true);
+          setLoading(false);
+          setLocationBootstrapped(true);
+          return;
+        }
+
+        // Permission NOT saved yet for this user in backend: ask ONCE
+        const browserPermission = await queryGeolocationPermissionState();
+        if (cancelled) return;
+
         if (!navigator.geolocation) {
           allowDurableClientCacheRef.current = false;
           setLocationPermissionNeeded(true);
           setLoading(false);
+          setLocationBootstrapped(true);
           return;
         }
 
-        navigator.geolocation.getCurrentPosition(
-          async (position) => {
-            if (cancelled) return;
-            const lat = position.coords.latitude;
-            const lon = position.coords.longitude;
-            allowDurableClientCacheRef.current = true;
-            setLocationPermissionNeeded(false);
-            const details = await resolveLocationDetails(lat, lon);
-            const newGpsLoc: UserLocation = {
-              lat,
-              lon,
-              city: details.city,
-              country: details.country,
-              mode: 'gps',
-              updatedAt: Date.now(),
-            };
-            setLocation(newGpsLoc);
-            saveStoredUserLocation(newGpsLoc);
-            recordLocationCheck();
-            await persistUserLocation(lat, lon, details.city, details.country);
-          },
-          (err) => {
-            if (cancelled) return;
-            console.warn('Geolocation denied or failed:', err);
-            allowDurableClientCacheRef.current = false;
-            setLocationPermissionNeeded(true);
-            setLoading(false);
-          },
-        );
+        // If browser already holds 'granted', silently capture location and save to backend
+        if (browserPermission === 'granted') {
+          navigator.geolocation.getCurrentPosition(
+            async (position) => {
+              if (cancelled) return;
+              const lat = position.coords.latitude;
+              const lon = position.coords.longitude;
+              allowDurableClientCacheRef.current = true;
+              setLocationPermissionNeeded(false);
+              const details = await resolveLocationDetails(lat, lon);
+              const newGpsLoc: UserLocation = {
+                lat,
+                lon,
+                city: details.city,
+                country: details.country,
+                mode: 'gps',
+                updatedAt: Date.now(),
+              };
+              setLocation(newGpsLoc);
+              saveStoredUserLocation(newGpsLoc);
+              recordLocationCheck();
+              await persistUserLocation(lat, lon, details.city, details.country, 'gps');
+              setLocationBootstrapped(true);
+            },
+            (err) => {
+              if (cancelled) return;
+              console.warn('Geolocation denied or failed:', err);
+              allowDurableClientCacheRef.current = false;
+              setLocationPermissionNeeded(true);
+              setLoading(false);
+              setLocationBootstrapped(true);
+            },
+          );
+          return;
+        }
+
+        // First-time onboarding (permission never saved in backend): show clean Allow/Deny popup once
+        allowDurableClientCacheRef.current = false;
+        setLocationPermissionNeeded(true);
+        setLoading(false);
+        setLocationModalError(null);
+        setLocationModalBlocked(browserPermission === 'denied');
+        setShowLocationModal(true);
+        setLocationBootstrapped(true);
         return;
       }
 
       // Guests: check stored location first
       if (stored && Number.isFinite(stored.lat) && Number.isFinite(stored.lon)) {
+        setLocationBootstrapped(true);
         return;
       }
 
@@ -1002,6 +1097,7 @@ const PrayerTimes: React.FC = () => {
             setLocation(guestGpsLoc);
             saveStoredUserLocation(guestGpsLoc);
             recordLocationCheck();
+            setLocationBootstrapped(true);
           },
           (err) => {
             if (cancelled) return;
@@ -1016,6 +1112,7 @@ const PrayerTimes: React.FC = () => {
             setLocation(defaultLoc);
             setDetectedCountry('India');
             setCityQuery('Bengaluru');
+            setLocationBootstrapped(true);
           },
         );
       } else {
@@ -1029,6 +1126,7 @@ const PrayerTimes: React.FC = () => {
         setLocation(defaultLoc);
         setDetectedCountry('India');
         setCityQuery('Bengaluru');
+        setLocationBootstrapped(true);
       }
     };
 
@@ -1072,6 +1170,8 @@ const PrayerTimes: React.FC = () => {
 
   // Automated 2-hour location access check
   useEffect(() => {
+    if (!locationBootstrapped) return undefined;
+
     let isCancelled = false;
 
     const performPeriodicLocationCheck = async (force = false) => {
@@ -1089,6 +1189,7 @@ const PrayerTimes: React.FC = () => {
       try {
         const result = await checkLocationAccess({
           force,
+          silentOnly: !force,
           intervalMs: TWO_HOURS_MS,
           currentLocation: location,
           reverseGeocode: resolveLocationDetails,
@@ -1110,7 +1211,8 @@ const PrayerTimes: React.FC = () => {
               result.location.lat,
               result.location.lon,
               result.location.city,
-              result.location.country
+              result.location.country,
+              'gps'
             );
           }
           toast.success(result.message || `📍 Location updated to ${result.location.city}`);
@@ -1120,7 +1222,7 @@ const PrayerTimes: React.FC = () => {
       }
     };
 
-    // Run on mount if >= 2 hours have passed
+    // Run on mount if >= 2 hours have passed (only silently if browser permission is granted)
     void performPeriodicLocationCheck();
 
     // Check periodically (every 15 minutes to evaluate if 2 hours passed)
@@ -1141,7 +1243,7 @@ const PrayerTimes: React.FC = () => {
       clearInterval(intervalTimer);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [location, resolveLocationDetails, persistUserLocation, user?.id]);
+  }, [location, locationBootstrapped, resolveLocationDetails, persistUserLocation, user?.id]);
 
   const fetchData = useCallback(async (lat: number, lon: number, city?: string, country?: string) => {
     setLoading(true);
@@ -2064,27 +2166,24 @@ const PrayerTimes: React.FC = () => {
     saveStoredUserLocation(newLocation);
 
     if (user?.id) {
-      void persistUserLocation(newLocation.lat, newLocation.lon, city, country);
+      void persistUserLocation(newLocation.lat, newLocation.lon, city, country, 'custom');
     }
     toast.success(`📍 Prayer location updated to ${city}${country && country !== 'Unknown' ? `, ${country}` : ''}`);
   };
 
-  const handleUseCurrentLocation = (e?: React.MouseEvent) => {
-    // Prevent any default form submission behavior
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-
+  const requestLocationFromGesture = () => {
     if (!navigator.geolocation) {
-      setError('Geolocation is not supported by your browser.');
+      const msg = 'Geolocation is not supported by your browser.';
+      setError(msg);
+      setLocationModalError(msg);
       return;
     }
 
     setError(null);
-    setLoading(true);
-    // Clear cityQuery so resolveLocationDetails can set the correct current location name
+    setLocationModalError(null);
+    setIsRequestingLocation(true);
     setCityQuery('');
+
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const lat = position.coords.latitude;
@@ -2105,27 +2204,93 @@ const PrayerTimes: React.FC = () => {
         if (details.country) setDetectedCountry(details.country);
         saveStoredUserLocation(newGpsLocation);
         recordLocationCheck();
-
-        if (user?.id) {
-          allowDurableClientCacheRef.current = true;
-          setLocationPermissionNeeded(false);
-          await persistUserLocation(lat, lon, details.city, details.country);
-        }
-        setLoading(false);
+        allowDurableClientCacheRef.current = true;
+        setLocationPermissionNeeded(false);
+        setLocationModalBlocked(false);
+        setShowLocationModal(false);
+        setIsRequestingLocation(false);
         setShowSearch(false);
         setSearchResults([]);
+
+        if (user?.id) {
+          await persistUserLocation(lat, lon, details.city, details.country, 'gps');
+        } else {
+          await persistLocationPermissionState('granted');
+        }
+
         toast.success(`📍 Using current location: ${details.city || `${lat.toFixed(2)}, ${lon.toFixed(2)}`}`);
       },
-      (geoError) => {
+      async (geoError) => {
         console.warn('Failed to get current location:', geoError);
+        const isDenied = geoError?.code === geoError?.PERMISSION_DENIED || geoError?.code === 1;
+        setIsRequestingLocation(false);
         setLoading(false);
-        if (user?.id) {
+
+        if (user?.id && !location) {
           allowDurableClientCacheRef.current = false;
           setLocationPermissionNeeded(true);
         }
-        setError('Unable to get your current location. Please allow location permission.');
-      }
+
+        await persistLocationPermissionState('denied');
+
+        const msg = isDenied
+          ? 'Location access was denied by your browser.'
+          : 'Unable to get your current location. Please try again.';
+        setError(msg);
+        setLocationModalError(msg);
+        setLocationModalBlocked(isDenied);
+        setShowLocationModal(true);
+      },
+      { timeout: 12000, maximumAge: 60000 }
     );
+  };
+
+  const handleOpenLocationPermissionPopup = (e?: React.MouseEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    setError(null);
+    setLocationModalError(null);
+    setLocationModalBlocked(false);
+    setShowLocationModal(true);
+  };
+
+  const handleDenyLocationPermission = () => {
+    setShowLocationModal(false);
+    setIsRequestingLocation(false);
+    setLocationModalBlocked(false);
+    setLocationModalError(null);
+    if (user?.id && !location) {
+      allowDurableClientCacheRef.current = false;
+      setLocationPermissionNeeded(true);
+    }
+    void persistLocationPermissionState('denied');
+  };
+
+  const handleUseCurrentLocation = async (e?: React.MouseEvent) => {
+    // Prevent any default form submission behavior
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    if (!navigator.geolocation) {
+      setError('Geolocation is not supported by your browser.');
+      return;
+    }
+
+    const permissionState = await queryGeolocationPermissionState();
+    if (permissionState === 'granted') {
+      requestLocationFromGesture();
+      return;
+    }
+
+    // If prompt, denied, or unsupported, open the interactive Allow/Deny popup
+    setError(null);
+    setLocationModalError(null);
+    setLocationModalBlocked(false);
+    setShowLocationModal(true);
   };
   
   // Helper: Find weather closest to a given time string (e.g., "05:30")
@@ -2810,6 +2975,21 @@ const PrayerTimes: React.FC = () => {
     );
   }
 
+  const locationPermissionModal = (
+    <LocationPermissionModal
+      isOpen={showLocationModal}
+      isBlockedByBrowser={locationModalBlocked}
+      isRequesting={isRequestingLocation}
+      errorMessage={locationModalError}
+      onAllow={requestLocationFromGesture}
+      onDeny={handleDenyLocationPermission}
+      onSearchCity={() => {
+        setShowLocationModal(false);
+        setShowSearch(true);
+      }}
+    />
+  );
+
   if (locationPermissionNeeded && !prayerData && viewMode !== 'mosques') {
     return (
       <>
@@ -2823,12 +3003,12 @@ const PrayerTimes: React.FC = () => {
             <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-6 text-center shadow-sm">
               <h1 className="text-lg font-semibold text-amber-950">Location permission needed</h1>
               <p className="mt-2 text-sm text-amber-900/90">
-                Allow location access for accurate prayer times, or search for your city. We will ask again on each visit until permission is granted.
+                Allow location access for accurate prayer times, or search for your city. Click Allow location below anytime to reopen the location permission prompt.
               </p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                 <button
                   type="button"
-                  onClick={handleUseCurrentLocation}
+                  onClick={handleOpenLocationPermissionPopup}
                   className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
                 >
                   Allow location
@@ -2879,6 +3059,7 @@ const PrayerTimes: React.FC = () => {
             </div>
           </div>
         </div>
+        {locationPermissionModal}
       </>
     );
   }
@@ -3464,12 +3645,12 @@ const PrayerTimes: React.FC = () => {
               <div className="w-full max-w-lg mb-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm text-amber-900">
                 <p className="font-medium">Location permission needed</p>
                 <p className="mt-1 text-amber-800/90">
-                  Allow location access for accurate prayer times, or search for your city. We will ask again on each visit until permission is granted.
+                  Allow location access for accurate prayer times, or search for your city. Click Allow location below anytime to reopen the location permission prompt.
                 </p>
                 <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
                   <button
                     type="button"
-                    onClick={handleUseCurrentLocation}
+                    onClick={handleOpenLocationPermissionPopup}
                     className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
                   >
                     Allow location
@@ -4871,6 +5052,7 @@ const PrayerTimes: React.FC = () => {
         </div>
       </div>
       </div>
+      {locationPermissionModal}
     </>
   );
 };

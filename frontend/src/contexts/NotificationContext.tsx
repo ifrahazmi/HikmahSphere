@@ -25,6 +25,7 @@ interface NotificationContextType {
   markAllAsRead: () => void;
   deleteNotification: (id: string) => void;
   addSystemNotification: (title: string, body: string, type?: 'info' | 'alert' | 'success', data?: any) => void;
+  refreshHistory: () => Promise<void>;
 }
 
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
@@ -598,7 +599,8 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
       markAsRead, 
       markAllAsRead, 
       deleteNotification,
-      addSystemNotification
+      addSystemNotification,
+      refreshHistory: syncServerHistory,
     }}>
       {children}
     </NotificationContext.Provider>
