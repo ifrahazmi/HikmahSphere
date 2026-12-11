@@ -14,6 +14,7 @@ import { CheckCircleIcon as CheckCircleSolidIcon } from '@heroicons/react/24/sol
 import { API_URL } from '../../config';
 import toast from 'react-hot-toast';
 import { MAX_UPLOAD_SIZE_BYTES, optimizeImageForUpload, readFileAsDataUrl } from '../../utils/imageUpload';
+import { isValidUpiId, UPI_ID_ERROR_MESSAGE, UPI_ID_PLACEHOLDER } from '../../utils/upiValidation';
 import BankNameField from '../Funds/BankNameField';
 
 interface DonorSuggestion {
@@ -236,8 +237,8 @@ const RecordCollection: React.FC<RecordCollectionProps> = ({ onSuccess, onClose 
         toast.error('Sender UPI ID is required for UPI Transfer');
         return false;
       }
-      if (!/^\d+@[a-zA-Z]+$/.test(formData.senderUpiId)) {
-        toast.error('UPI ID must be in format: number@bank (e.g., 9876543210@oksbi)');
+      if (!isValidUpiId(formData.senderUpiId)) {
+        toast.error(UPI_ID_ERROR_MESSAGE);
         return false;
       }
       if (!formData.transactionRefId || !/^\d{6,}$/.test(formData.transactionRefId)) {
@@ -657,7 +658,7 @@ const RecordCollection: React.FC<RecordCollectionProps> = ({ onSuccess, onClose 
                   type="text"
                   value={formData.senderUpiId}
                   onChange={(e) => handleInputChange('senderUpiId', e.target.value)}
-                  placeholder="e.g., 9876543210@oksbi"
+                  placeholder={UPI_ID_PLACEHOLDER}
                   className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                   required
                 />

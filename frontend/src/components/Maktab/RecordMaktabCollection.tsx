@@ -14,6 +14,11 @@ import { CheckCircleIcon as CheckCircleSolidIcon } from '@heroicons/react/24/sol
 import { API_URL } from '../../config';
 import toast from 'react-hot-toast';
 import { MAX_UPLOAD_SIZE_BYTES, optimizeImageForUpload, readFileAsDataUrl } from '../../utils/imageUpload';
+import { isValidUpiId, UPI_ID_ERROR_MESSAGE, UPI_ID_PLACEHOLDER } from '../../utils/upiValidation';
+import {
+  MAKTAB_FUND_CATEGORY_META,
+  type MaktabFundCategory,
+} from '../../utils/maktabCategories';
 import BankNameField from '../Funds/BankNameField';
 
 interface ContributorSuggestion {
@@ -39,6 +44,7 @@ const RecordMaktabCollection: React.FC<RecordMaktabCollectionProps> = ({ onSucce
   const [formData, setFormData] = useState({
     contributorName: '',
     contributorType: 'Individual' as 'Individual' | 'Organization' | 'Charity',
+    fundCategory: 'Sadaqah' as MaktabFundCategory,
     contributionFrequency: 'One-time' as 'One-time' | 'Monthly',
     amount: '',
     paymentDate: new Date().toISOString().split('T')[0],
@@ -235,8 +241,8 @@ const RecordMaktabCollection: React.FC<RecordMaktabCollectionProps> = ({ onSucce
         toast.error('Sender UPI ID is required for UPI Transfer');
         return false;
       }
-      if (!/^\d+@[a-zA-Z]+$/.test(formData.senderUpiId)) {
-        toast.error('UPI ID must be in format: number@bank (e.g., 9876543210@oksbi)');
+      if (!isValidUpiId(formData.senderUpiId)) {
+        toast.error(UPI_ID_ERROR_MESSAGE);
         return false;
       }
       if (!formData.transactionRefId || !/^\d{6,}$/.test(formData.transactionRefId)) {
@@ -274,6 +280,7 @@ const RecordMaktabCollection: React.FC<RecordMaktabCollectionProps> = ({ onSucce
       const formDataToSend = new FormData();
 
       formDataToSend.append('type', 'collection');
+      formDataToSend.append('fundCategory', formData.fundCategory);
       formDataToSend.append('contributorName', formData.contributorName.trim());
       formDataToSend.append('contributorType', formData.contributorType);
       formDataToSend.append('contributionFrequency', formData.contributionFrequency);
@@ -290,7 +297,7 @@ const RecordMaktabCollection: React.FC<RecordMaktabCollectionProps> = ({ onSucce
         formDataToSend.append('bankName', formData.bankName.trim());
       }
       if (formData.paymentMethod === 'UPI Transfer') {
-        formDataToSend.append('senderUpiId', formData.senderUpiId);
+        formDataToSend.append('senderUpiId', formData.senderUpiId.trim());
       }
       if (formData.paymentMethod === 'Cheque') {
         formDataToSend.append('chequeNumber', formData.chequeNumber);
@@ -327,6 +334,7 @@ const RecordMaktabCollection: React.FC<RecordMaktabCollectionProps> = ({ onSucce
         setFormData({
           contributorName: '',
           contributorType: 'Individual',
+          fundCategory: 'Sadaqah',
           contributionFrequency: 'One-time',
           amount: '',
           paymentDate: new Date().toISOString().split('T')[0],
@@ -341,6 +349,7 @@ const RecordMaktabCollection: React.FC<RecordMaktabCollectionProps> = ({ onSucce
         setProofFile(null);
         setProofPreview(null);
 
+        window.dispatchEvent(new CustomEvent('funds-data-changed'));
         if (onSuccess) onSuccess();
         if (onClose) onClose();
       } else {
@@ -531,6 +540,32 @@ const RecordMaktabCollection: React.FC<RecordMaktabCollectionProps> = ({ onSucce
             </div>
           </div>
 
+          {/* Fund Category */}
+          <div>
+            <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">
+              Fund Category <span className="text-red-500">*</span>
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {MAKTAB_FUND_CATEGORY_META.map((cat) => (
+                <button
+                  key={cat.value}
+                  type="button"
+                  onClick={() => handleInputChange('fundCategory', cat.value)}
+                  className={`px-3 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-semibold transition-all ${
+                    formData.fundCategory === cat.value
+                      ? 'border-indigo-500 bg-indigo-50 text-indigo-700 shadow-sm'
+                      : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-gray-500 mt-1">
+              {MAKTAB_FUND_CATEGORY_META.find((c) => c.value === formData.fundCategory)?.hint}
+            </p>
+          </div>
+
           {/* Contribution Frequency */}
           <div>
             <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">
@@ -656,7 +691,7 @@ const RecordMaktabCollection: React.FC<RecordMaktabCollectionProps> = ({ onSucce
                   type="text"
                   value={formData.senderUpiId}
                   onChange={(e) => handleInputChange('senderUpiId', e.target.value)}
-                  placeholder="e.g., 9876543210@oksbi"
+                  placeholder={UPI_ID_PLACEHOLDER}
                   className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                   required
                 />

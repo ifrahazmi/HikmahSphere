@@ -15,6 +15,16 @@ import { useAuth } from '../../hooks/useAuth';
 import { API_URL, resolveBackendUrl } from '../../config';
 import toast from 'react-hot-toast';
 import { MAX_UPLOAD_SIZE_BYTES, optimizeImageForUpload, readFileAsDataUrl } from '../../utils/imageUpload';
+import { isValidUpiId, UPI_ID_ERROR_MESSAGE, UPI_ID_PLACEHOLDER } from '../../utils/upiValidation';
+import {
+  EMPTY_MAKTAB_BY_CATEGORY,
+  getMaktabCategoryMeta,
+  MAKTAB_FUND_CATEGORIES,
+  MAKTAB_FUND_CATEGORY_META,
+  normalizeMaktabFundCategory,
+  type MaktabByCategoryStats,
+  type MaktabFundCategory,
+} from '../../utils/maktabCategories';
 import RecordMaktabCollection from './RecordMaktabCollection';
 import RecordMaktabSpending from './RecordMaktabSpending';
 import MaktabContributorSummary from './MaktabContributorSummary';
@@ -32,6 +42,7 @@ type SpendingCategory = 'Teacher Salary' | 'Books/Stationery' | 'Uniform' | 'Ren
 interface MaktabTransaction {
   _id: string;
   type: 'collection' | 'spending';
+  fundCategory?: MaktabFundCategory;
   contributorId?: {
     _id: string;
     name: string;
@@ -61,6 +72,7 @@ interface MaktabStats {
   totalCollected: number;
   totalSpent: number;
   currentBalance: number;
+  byCategory?: MaktabByCategoryStats;
 }
 
 interface MaktabManagementProps {
@@ -100,6 +112,7 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
     totalCollected: 0,
     totalSpent: 0,
     currentBalance: 0,
+    byCategory: EMPTY_MAKTAB_BY_CATEGORY,
   });
   const [maktabTransactions, setMaktabTransactions] = useState<MaktabTransaction[]>([]);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -117,6 +130,7 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
   const [editProofPreview, setEditProofPreview] = useState<string | null>(null);
 
   const [filterType, setFilterType] = useState<'all' | 'collection' | 'spending'>('all');
+  const [filterFundCategory, setFilterFundCategory] = useState<'all' | MaktabFundCategory>('all');
   const [filterCategory, setFilterCategory] = useState<'all' | SpendingCategory>('all');
   const [filterFrequency, setFilterFrequency] = useState<'all' | 'One-time' | 'Monthly'>('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -231,11 +245,23 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
     e.preventDefault();
     if (!editingTransaction) return;
 
+    if (editingTransaction.paymentMethod === 'UPI Transfer') {
+      if (!editingTransaction.senderUpiId || !editingTransaction.senderUpiId.trim()) {
+        toast.error('Sender UPI ID is required for UPI Transfer');
+        return;
+      }
+      if (!isValidUpiId(editingTransaction.senderUpiId)) {
+        toast.error(UPI_ID_ERROR_MESSAGE);
+        return;
+      }
+    }
+
     try {
       const token = localStorage.getItem('token');
       const formData = new FormData();
 
       formData.append('type', editingTransaction.type);
+      formData.append('fundCategory', normalizeMaktabFundCategory(editingTransaction.fundCategory));
       formData.append('amount', editingTransaction.amount.toString());
       formData.append('paymentDate', new Date(editingTransaction.paymentDate).toISOString().split('T')[0]);
       formData.append('paymentMethod', editingTransaction.paymentMethod);
@@ -254,7 +280,7 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
       }
 
       if (editingTransaction.bankName) formData.append('bankName', editingTransaction.bankName);
-      if (editingTransaction.senderUpiId) formData.append('senderUpiId', editingTransaction.senderUpiId);
+      if (editingTransaction.senderUpiId) formData.append('senderUpiId', editingTransaction.senderUpiId.trim());
       if (editingTransaction.chequeNumber) formData.append('chequeNumber', editingTransaction.chequeNumber);
       if (editingTransaction.transactionRefId) formData.append('transactionRefId', editingTransaction.transactionRefId);
       if (editingTransaction.notes) formData.append('notes', editingTransaction.notes);
@@ -277,6 +303,7 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
         setEditProofFile(null);
         setEditProofPreview(null);
         fetchMaktabData();
+        window.dispatchEvent(new CustomEvent('funds-data-changed'));
       } else {
         toast.error(data.message || 'Update failed');
       }
@@ -305,6 +332,7 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
           ? new Date(t.createdAt).toLocaleString('en-IN')
           : '',
         type: isCollection ? 'Contribution' : 'Spending',
+        fundCategory: normalizeMaktabFundCategory(t.fundCategory),
         partyName: isCollection ? (t.contributorName || '') : (t.recipientName || ''),
         partyType: isCollection ? (t.contributorType || '') : (t.recipientType || ''),
         frequency: isCollection ? (t.contributionFrequency || 'One-time') : '',
@@ -327,6 +355,7 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
       'Payment Date',
       'Recorded At',
       'Type',
+      'Fund Category',
       'Party Name',
       'Party Type',
       'Frequency',
@@ -348,6 +377,7 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
           row.paymentDate,
           row.recordedAt,
           row.type,
+          row.fundCategory,
           row.partyName,
           row.partyType,
           row.frequency,
@@ -409,8 +439,10 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
     const tag = transaction.type === 'collection'
       ? (transaction.contributionFrequency || '')
       : (transaction.category || '');
+    const fundCategory = normalizeMaktabFundCategory(transaction.fundCategory);
 
     return name?.toLowerCase().includes(searchLower) ||
+      fundCategory.toLowerCase().includes(searchLower) ||
       tag.toLowerCase().includes(searchLower) ||
       transaction.transactionRefId?.includes(searchTerm) ||
       transaction.chequeNumber?.includes(searchTerm) ||
@@ -419,6 +451,12 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
 
   const typeAndSearchFiltered = maktabTransactions.filter((transaction) => {
     if (filterType !== 'all' && transaction.type !== filterType) return false;
+    if (
+      filterFundCategory !== 'all' &&
+      normalizeMaktabFundCategory(transaction.fundCategory) !== filterFundCategory
+    ) {
+      return false;
+    }
     if (filterFrequency !== 'all') {
       if (transaction.type !== 'collection') return false;
       if ((transaction.contributionFrequency || 'One-time') !== filterFrequency) return false;
@@ -431,6 +469,16 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
     if (transaction.type !== 'spending') return false;
     return (transaction.category || 'Other') === filterCategory;
   });
+
+  const fundCategoryCounts = MAKTAB_FUND_CATEGORIES.reduce(
+    (acc, category) => {
+      acc[category] = maktabTransactions.filter(
+        (t) => normalizeMaktabFundCategory(t.fundCategory) === category
+      ).length;
+      return acc;
+    },
+    {} as Record<MaktabFundCategory, number>
+  );
 
   useEffect(() => {
     fetchMaktabData();
@@ -555,58 +603,89 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
 
       {/* Stats Cards - Admin Only */}
       {canViewStats && (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          <div className="bg-white p-6 rounded-xl shadow-md border-l-4 border-green-500 hover:shadow-lg transition-shadow">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="text-sm font-medium text-gray-500 flex items-center gap-2">
-                  <ArrowUpIcon className="h-4 w-4 text-green-600" />
-                  Total Collected
-                </p>
-                <p className="text-3xl font-bold text-green-700 mt-2">
-                  ₹{maktabStats.totalCollected.toLocaleString('en-IN')}
-                </p>
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
+            <div className="bg-white p-5 sm:p-6 rounded-xl shadow-md border-l-4 border-green-500 hover:shadow-lg transition-shadow">
+              <div className="flex justify-between items-center gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-gray-500 flex items-center gap-2">
+                    <ArrowUpIcon className="h-4 w-4 text-green-600 shrink-0" />
+                    Total Collected
+                  </p>
+                  <p className="text-2xl sm:text-3xl font-bold text-green-700 mt-2 truncate">
+                    ₹{maktabStats.totalCollected.toLocaleString('en-IN')}
+                  </p>
+                </div>
+                <div className="w-12 h-12 sm:w-14 sm:h-14 bg-green-100 rounded-full flex items-center justify-center shrink-0">
+                  <ArrowUpOnSquareIcon className="h-6 w-6 sm:h-7 sm:w-7 text-green-600" />
+                </div>
               </div>
-              <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center">
-                <ArrowUpOnSquareIcon className="h-7 w-7 text-green-600" />
+            </div>
+
+            <div className="bg-white p-5 sm:p-6 rounded-xl shadow-md border-l-4 border-red-500 hover:shadow-lg transition-shadow">
+              <div className="flex justify-between items-center gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-gray-500 flex items-center gap-2">
+                    <ArrowDownIcon className="h-4 w-4 text-red-600 shrink-0" />
+                    Total Spent
+                  </p>
+                  <p className="text-2xl sm:text-3xl font-bold text-red-700 mt-2 truncate">
+                    ₹{maktabStats.totalSpent.toLocaleString('en-IN')}
+                  </p>
+                </div>
+                <div className="w-12 h-12 sm:w-14 sm:h-14 bg-red-100 rounded-full flex items-center justify-center shrink-0">
+                  <ArrowDownOnSquareIcon className="h-6 w-6 sm:h-7 sm:w-7 text-red-600" />
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white p-5 sm:p-6 rounded-xl shadow-md border-l-4 border-indigo-500 hover:shadow-lg transition-shadow md:col-span-2 xl:col-span-1">
+              <div className="flex justify-between items-center gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-gray-500 flex items-center gap-2">
+                    <CurrencyRupeeIcon className="h-4 w-4 text-indigo-600 shrink-0" />
+                    Current Balance
+                  </p>
+                  <p className={`text-2xl sm:text-3xl font-bold mt-2 truncate ${
+                    maktabStats.currentBalance >= 0 ? 'text-indigo-700' : 'text-red-700'
+                  }`}>
+                    ₹{maktabStats.currentBalance.toLocaleString('en-IN')}
+                  </p>
+                </div>
+                <div className="w-12 h-12 sm:w-14 sm:h-14 bg-indigo-100 rounded-full flex items-center justify-center shrink-0">
+                  <CurrencyRupeeIcon className="h-6 w-6 sm:h-7 sm:w-7 text-indigo-600" />
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-xl shadow-md border-l-4 border-red-500 hover:shadow-lg transition-shadow">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="text-sm font-medium text-gray-500 flex items-center gap-2">
-                  <ArrowDownIcon className="h-4 w-4 text-red-600" />
-                  Total Spent
-                </p>
-                <p className="text-3xl font-bold text-red-700 mt-2">
-                  ₹{maktabStats.totalSpent.toLocaleString('en-IN')}
-                </p>
-              </div>
-              <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center">
-                <ArrowDownOnSquareIcon className="h-7 w-7 text-red-600" />
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white p-6 rounded-xl shadow-md border-l-4 border-indigo-500 hover:shadow-lg transition-shadow">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="text-sm font-medium text-gray-500 flex items-center gap-2">
-                  <CurrencyRupeeIcon className="h-4 w-4 text-indigo-600" />
-                  Current Balance
-                </p>
-                <p className={`text-3xl font-bold mt-2 ${
-                  maktabStats.currentBalance >= 0 ? 'text-indigo-700' : 'text-red-700'
-                }`}>
-                  ₹{maktabStats.currentBalance.toLocaleString('en-IN')}
-                </p>
-              </div>
-              <div className="w-14 h-14 bg-indigo-100 rounded-full flex items-center justify-center">
-                <CurrencyRupeeIcon className="h-7 w-7 text-indigo-600" />
-              </div>
-            </div>
+          {/* Per-Category Breakdown (Zakat, Sadaqah, Interest, Other) */}
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+            {MAKTAB_FUND_CATEGORY_META.map((cat) => {
+              const bucket = (maktabStats.byCategory || EMPTY_MAKTAB_BY_CATEGORY)[cat.key];
+              return (
+                <div
+                  key={cat.value}
+                  className={`bg-white p-3.5 sm:p-4 rounded-xl shadow-sm border border-gray-100 border-l-4 ${cat.cardBorderClass}`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs sm:text-sm font-bold text-gray-800">{cat.label}</span>
+                    <span className={`text-[10px] sm:text-xs font-semibold px-2 py-0.5 rounded-full border ${cat.pillBgClass}`}>
+                      Maktab
+                    </span>
+                  </div>
+                  <p className={`text-lg sm:text-xl font-extrabold mt-1.5 ${
+                    bucket.currentBalance >= 0 ? cat.textClass : 'text-red-600'
+                  }`}>
+                    ₹{bucket.currentBalance.toLocaleString('en-IN')}
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-[11px] sm:text-xs text-gray-500">
+                    <span className="text-green-700 font-medium">In: ₹{bucket.collected.toLocaleString('en-IN')}</span>
+                    <span className="text-red-600 font-medium">Out: ₹{bucket.spent.toLocaleString('en-IN')}</span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -670,11 +749,35 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
                 </button>
               </div>
 
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5 bg-white rounded-xl border border-gray-200 p-1 overflow-x-auto max-w-full">
+                <button
+                  onClick={() => setFilterFundCategory('all')}
+                  className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
+                    filterFundCategory === 'all' ? 'bg-indigo-100 text-indigo-700' : 'text-gray-600 hover:bg-gray-100'
+                  }`}
+                >
+                  All Funds ({maktabTransactions.length})
+                </button>
+                {MAKTAB_FUND_CATEGORY_META.map((cat) => (
+                  <button
+                    key={cat.value}
+                    onClick={() => setFilterFundCategory(cat.value)}
+                    className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
+                      filterFundCategory === cat.value
+                        ? cat.pillBgClass
+                        : 'text-gray-600 hover:bg-gray-100'
+                    }`}
+                  >
+                    {cat.label} ({fundCategoryCounts[cat.value]})
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
                 <select
                   value={filterFrequency}
                   onChange={(e) => setFilterFrequency(e.target.value as 'all' | 'One-time' | 'Monthly')}
-                  className="px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                  className="flex-1 sm:flex-none px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 >
                   <option value="all">All Frequencies</option>
                   <option value="One-time">One-time</option>
@@ -683,7 +786,7 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
                 <select
                   value={filterCategory}
                   onChange={(e) => setFilterCategory(e.target.value as 'all' | SpendingCategory)}
-                  className="px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                  className="flex-1 sm:flex-none px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 >
                   <option value="all">All Categories</option>
                   {SPENDING_CATEGORIES.map((cat) => (
@@ -822,7 +925,7 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
                     )}
                     <th className="w-[6.75rem] px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
                     <th className="w-[8rem] px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
-                    <th className="hidden lg:table-cell w-[8.5rem] px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                    <th className="hidden lg:table-cell w-[10rem] px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fund / Category</th>
                     <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Party</th>
                     <th className="hidden xl:table-cell w-[9.5rem] px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Payment</th>
                     <th className="w-[6.25rem] px-3 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
@@ -867,13 +970,22 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
                         </span>
                       </td>
                       <td className="hidden lg:table-cell px-3 py-3">
-                        <span className={`px-2 py-1 inline-flex max-w-full text-xs leading-5 font-semibold rounded-full ${
-                          t.type === 'collection' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800'
-                        }`}>
-                          <span className="truncate">
-                            {t.type === 'collection' ? (t.contributionFrequency || 'One-time') : (t.category || 'Other')}
+                        <div className="flex flex-wrap items-center gap-1">
+                          <span
+                            className={`px-2 py-0.5 inline-flex text-xs leading-5 font-semibold rounded-full border ${
+                              getMaktabCategoryMeta(t.fundCategory).badgeClass
+                            }`}
+                          >
+                            {normalizeMaktabFundCategory(t.fundCategory)}
                           </span>
-                        </span>
+                          <span className={`px-2 py-0.5 inline-flex max-w-full text-xs leading-5 font-semibold rounded-full ${
+                            t.type === 'collection' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800'
+                          }`}>
+                            <span className="truncate">
+                              {t.type === 'collection' ? (t.contributionFrequency || 'One-time') : (t.category || 'Other')}
+                            </span>
+                          </span>
+                        </div>
                       </td>
                       <td className="px-3 py-3 min-w-0">
                         <div className="text-sm font-medium text-gray-900 break-words [overflow-wrap:anywhere]">
@@ -964,26 +1076,35 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
                           aria-label={`Select transaction from ${t.type === 'collection' ? t.contributorName : t.recipientName}`}
                         />
                       )}
-                      <div>
-                      <span className={`px-2.5 py-1 inline-flex text-xs font-semibold rounded-full ${
-                        t.type === 'collection'
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-red-100 text-red-800'
-                      }`}>
-                        {t.type === 'collection' ? 'Contribution' : 'Spending'}
-                      </span>
-                      <span className={`ml-2 px-2.5 py-1 inline-flex text-xs font-semibold rounded-full ${
-                        t.type === 'collection' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800'
-                      }`}>
-                        {t.type === 'collection' ? (t.contributionFrequency || 'One-time') : (t.category || 'Other')}
-                      </span>
-                      <p className="text-xs text-gray-500 mt-1">
-                        {new Date(t.paymentDate).toLocaleDateString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric'
-                        })}
-                      </p>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className={`px-2.5 py-0.5 inline-flex text-xs font-semibold rounded-full ${
+                            t.type === 'collection'
+                              ? 'bg-green-100 text-green-800'
+                              : 'bg-red-100 text-red-800'
+                          }`}>
+                            {t.type === 'collection' ? 'Contribution' : 'Spending'}
+                          </span>
+                          <span
+                            className={`px-2.5 py-0.5 inline-flex text-xs font-semibold rounded-full border ${
+                              getMaktabCategoryMeta(t.fundCategory).badgeClass
+                            }`}
+                          >
+                            {normalizeMaktabFundCategory(t.fundCategory)}
+                          </span>
+                          <span className={`px-2.5 py-0.5 inline-flex text-xs font-semibold rounded-full ${
+                            t.type === 'collection' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800'
+                          }`}>
+                            {t.type === 'collection' ? (t.contributionFrequency || 'One-time') : (t.category || 'Other')}
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-500 mt-1">
+                          {new Date(t.paymentDate).toLocaleDateString('en-IN', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric'
+                          })}
+                        </p>
                       </div>
                     </div>
                     <p className={`text-lg font-bold ${
@@ -1068,6 +1189,7 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
       {showSpendingModal && (
         <RecordMaktabSpending
           currentBalance={maktabStats.currentBalance}
+          categoryBalances={maktabStats.byCategory || EMPTY_MAKTAB_BY_CATEGORY}
           onSuccess={fetchMaktabData}
           onClose={() => setShowSpendingModal(false)}
         />
@@ -1084,6 +1206,9 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
           <DetailGrid>
             <DetailTile label="Date">
               {new Date(viewingTransaction.paymentDate).toLocaleDateString('en-IN')}
+            </DetailTile>
+            <DetailTile label="Fund Category">
+              {normalizeMaktabFundCategory(viewingTransaction.fundCategory)}
             </DetailTile>
             <DetailTile label="Payment Method">{viewingTransaction.paymentMethod}</DetailTile>
             <DetailTile label={viewingTransaction.type === 'collection' ? 'Contributor' : 'Recipient'}>
@@ -1162,6 +1287,22 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
                     [editingTransaction.type === 'collection' ? 'contributorName' : 'recipientName']: e.target.value
                   })}
                 />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Fund Category</label>
+                <select
+                  className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                  value={normalizeMaktabFundCategory(editingTransaction.fundCategory)}
+                  onChange={e => setEditingTransaction({
+                    ...editingTransaction,
+                    fundCategory: e.target.value as MaktabFundCategory,
+                  })}
+                >
+                  {MAKTAB_FUND_CATEGORIES.map((fundCat) => (
+                    <option key={fundCat} value={fundCat}>{fundCat}</option>
+                  ))}
+                </select>
               </div>
 
               {editingTransaction.type === 'collection' && (
@@ -1272,6 +1413,7 @@ const MaktabManagement: React.FC<MaktabManagementProps> = ({
                   <label className="block text-sm font-medium text-gray-700 mb-1">Sender UPI ID</label>
                   <input
                     type="text"
+                    placeholder={UPI_ID_PLACEHOLDER}
                     className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                     value={editingTransaction.senderUpiId || ''}
                     onChange={e => setEditingTransaction({...editingTransaction, senderUpiId: e.target.value})}

@@ -11,6 +11,8 @@ import {
 } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import { API_URL } from '../../config';
+import { isValidUpiId, UPI_ID_ERROR_MESSAGE } from '../../utils/upiValidation';
+import { MAKTAB_FUND_CATEGORIES, type MaktabFundCategory } from '../../utils/maktabCategories';
 
 export type ImportDestination = 'zakat' | 'maktab';
 
@@ -39,6 +41,7 @@ interface ZakatPreviewRow extends BasePreviewRow {
 }
 
 interface MaktabPreviewRow extends BasePreviewRow {
+  fundCategory: MaktabFundCategory | '';
   contributionFrequency: 'One-time' | 'Monthly' | '';
   category: string;
   studentCount: number | '';
@@ -80,11 +83,18 @@ const validateRow = (destination: ImportDestination, row: PreviewRow): PreviewRo
   if (!row.paymentDate) {
     errors.push('Payment date is required');
   }
-  if (row.paymentMethod === 'UPI Transfer' && !String(row.senderUpiId || '').trim()) {
-    errors.push('Sender UPI ID is required for UPI Transfer');
+  if (row.paymentMethod === 'UPI Transfer') {
+    if (!String(row.senderUpiId || '').trim()) {
+      errors.push('Sender UPI ID is required for UPI Transfer');
+    } else if (!isValidUpiId(row.senderUpiId)) {
+      errors.push(UPI_ID_ERROR_MESSAGE);
+    }
   }
   if (destination === 'zakat' && !(row as ZakatPreviewRow).purpose) {
     errors.push('Purpose is required');
+  }
+  if (destination === 'maktab' && !(row as MaktabPreviewRow).fundCategory) {
+    errors.push('Fund category is required');
   }
   return { ...row, errors };
 };
@@ -299,31 +309,47 @@ const FundsImportModal: React.FC<FundsImportModalProps> = ({ open, onClose, onIm
                 <option value="Sadaqah">Sadaqah</option>
               </select>
             </label>
-          ) : draft.type === 'spending' ? (
-            <label className="text-xs font-medium text-gray-600">
-              Category
-              <select
-                className={`${inputClass} mt-1`}
-                value={maktabDraft.category || 'Other'}
-                onChange={(e) => update({ category: e.target.value } as Partial<MaktabPreviewRow>)}
-              >
-                {MAKTAB_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
-                ))}
-              </select>
-            </label>
           ) : (
-            <label className="text-xs font-medium text-gray-600">
-              Frequency
-              <select
-                className={`${inputClass} mt-1`}
-                value={maktabDraft.contributionFrequency || 'One-time'}
-                onChange={(e) => update({ contributionFrequency: e.target.value as 'One-time' | 'Monthly' } as Partial<MaktabPreviewRow>)}
-              >
-                <option value="One-time">One-time</option>
-                <option value="Monthly">Monthly</option>
-              </select>
-            </label>
+            <>
+              <label className="text-xs font-medium text-gray-600">
+                Fund Category
+                <select
+                  className={`${inputClass} mt-1`}
+                  value={maktabDraft.fundCategory || 'Other'}
+                  onChange={(e) => update({ fundCategory: e.target.value as MaktabFundCategory } as Partial<MaktabPreviewRow>)}
+                >
+                  {MAKTAB_FUND_CATEGORIES.map((fundCat) => (
+                    <option key={fundCat} value={fundCat}>{fundCat}</option>
+                  ))}
+                </select>
+              </label>
+              {draft.type === 'spending' ? (
+                <label className="text-xs font-medium text-gray-600">
+                  Category
+                  <select
+                    className={`${inputClass} mt-1`}
+                    value={maktabDraft.category || 'Other'}
+                    onChange={(e) => update({ category: e.target.value } as Partial<MaktabPreviewRow>)}
+                  >
+                    {MAKTAB_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <label className="text-xs font-medium text-gray-600">
+                  Frequency
+                  <select
+                    className={`${inputClass} mt-1`}
+                    value={maktabDraft.contributionFrequency || 'One-time'}
+                    onChange={(e) => update({ contributionFrequency: e.target.value as 'One-time' | 'Monthly' } as Partial<MaktabPreviewRow>)}
+                  >
+                    <option value="One-time">One-time</option>
+                    <option value="Monthly">Monthly</option>
+                  </select>
+                </label>
+              )}
+            </>
           )}
           <label className="text-xs font-medium text-gray-600 sm:col-span-2">
             Party name
@@ -408,7 +434,8 @@ const FundsImportModal: React.FC<FundsImportModalProps> = ({ open, onClose, onIm
   const renderRowMeta = (row: PreviewRow) => {
     if (destination === 'maktab') {
       const maktab = row as MaktabPreviewRow;
-      return row.type === 'spending' ? (maktab.category || 'Other') : (maktab.contributionFrequency || 'One-time');
+      const categoryTag = row.type === 'spending' ? (maktab.category || 'Other') : (maktab.contributionFrequency || 'One-time');
+      return `${maktab.fundCategory || 'Other'} · ${categoryTag}`;
     }
     return (row as ZakatPreviewRow).purpose || 'Zakat';
   };

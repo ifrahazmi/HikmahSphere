@@ -18,6 +18,7 @@ import {
   type ZakatPreviewRow,
 } from '../utils/fundsImport';
 import { attachResolvedBankName, bankFromNarration } from '../utils/bankFromNarration';
+import { isValidUpiId, UPI_ID_ERROR_MESSAGE } from '../utils/upiValidation';
 import {
   createObjectKey,
   deleteStoredObject,
@@ -658,12 +659,12 @@ router.post('/transaction', [
       });
     }
 
-    // Validate UPI ID format (number@any)
+    // Validate UPI ID format (e.g., shujaat.ali97@ybl or 9876543210@oksbi)
     if (paymentMethod === 'UPI Transfer' && senderUpiId) {
-      if (!/^\d+@[a-zA-Z]+$/.test(senderUpiId)) {
+      if (!isValidUpiId(senderUpiId)) {
         return res.status(400).json({
           status: 'error',
-          message: 'UPI ID must be in format: number@bank (e.g., 9876543210@oksbi)'
+          message: UPI_ID_ERROR_MESSAGE
         });
       }
     }
@@ -1137,12 +1138,12 @@ router.put('/payment/:id', [
       payment.bankName = updates.bankName;
     }
 
-    // Validate UPI ID format
+    // Validate UPI ID format (e.g., shujaat.ali97@ybl or 9876543210@oksbi)
     if (updates.senderUpiId) {
-      if (!/^\d+@[a-zA-Z]+$/.test(updates.senderUpiId)) {
-        return res.status(400).json({ status: 'error', message: 'UPI ID must be in format: number@bank (e.g., 9876543210@oksbi)' });
+      if (!isValidUpiId(updates.senderUpiId)) {
+        return res.status(400).json({ status: 'error', message: UPI_ID_ERROR_MESSAGE });
       }
-      payment.senderUpiId = updates.senderUpiId;
+      payment.senderUpiId = String(updates.senderUpiId).trim();
     }
 
     if (updates.chequeNumber) {

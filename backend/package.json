@@ -25,7 +25,8 @@
     "debug:notifications": "tsx src/utils/debug_notifications.ts",
     "seed-questions": "tsx src/scripts/seed-questions.ts",
     "verify-questions": "tsx src/scripts/verify-questions.ts",
-    "migrate:zakat-purpose": "tsx src/scripts/migrate-zakat-purpose.ts"
+    "migrate:zakat-purpose": "tsx src/scripts/migrate-zakat-purpose.ts",
+    "migrate:maktab-fund-category": "tsx src/scripts/migrate-maktab-fund-category.ts"
   },
   "keywords": [
     "islam",

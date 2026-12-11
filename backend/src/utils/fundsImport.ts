@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { isValidUpiId } from './upiValidation';
 
 export const MAX_IMPORT_ROWS = 500;
 
@@ -17,6 +18,9 @@ export const MAKTAB_SPENDING_CATEGORIES = [
   'Utilities',
   'Other',
 ] as const;
+
+export const MAKTAB_FUND_CATEGORIES = ['Zakat', 'Sadaqah', 'Interest', 'Other'] as const;
+export type MaktabFundCategory = (typeof MAKTAB_FUND_CATEGORIES)[number];
 
 export type TransactionType = 'collection' | 'spending';
 export type ZakatPurpose = 'Zakat' | 'Sadaqah';
@@ -42,6 +46,7 @@ export interface ZakatPreviewRow {
 export interface MaktabPreviewRow {
   rowNumber: number;
   type: TransactionType | '';
+  fundCategory: MaktabFundCategory | '';
   partyName: string;
   partyType: string;
   contributionFrequency: 'One-time' | 'Monthly' | '';
@@ -259,8 +264,8 @@ const finalizeShared = (input: SharedImportFields) => {
   if (resolvedMethod === 'UPI Transfer') {
     if (!senderUpiId) {
       errors.push('Sender UPI ID is required for UPI Transfer');
-    } else if (!/^\d+@[a-zA-Z]+$/.test(senderUpiId)) {
-      warnings.push('UPI ID is not in number@bank format; saving as Bank Transfer so the row can be imported');
+    } else if (!isValidUpiId(senderUpiId)) {
+      warnings.push('UPI ID format is invalid; saving as Bank Transfer so the row can be imported');
       resolvedMethod = 'Bank Transfer';
     }
   }
@@ -353,12 +358,37 @@ export const normalizeZakatFileRow = (row: any, rowNumber: number): ZakatPreview
     notes: pickField(row, ['Notes', 'notes']),
   }, rowNumber);
 
+const parseMaktabFundCategory = (raw: unknown): { value: MaktabFundCategory; warning?: string } => {
+  const normalized = String(raw ?? '').trim().toLowerCase();
+  if (!normalized) {
+    return { value: 'Other', warning: 'Missing fund category; defaulted to Other' };
+  }
+  if (normalized === 'zakat') return { value: 'Zakat' };
+  if (normalized === 'sadaqah' || normalized === 'sadqah' || normalized === 'sadqa') {
+    return { value: 'Sadaqah' };
+  }
+  if (normalized === 'interest' || normalized === 'riba' || normalized === 'bank interest') {
+    return { value: 'Interest' };
+  }
+  if (normalized === 'other' || normalized === 'general') return { value: 'Other' };
+  return { value: 'Other', warning: `Unknown fund category "${String(raw).trim()}"; defaulted to Other` };
+};
+
 export const normalizeMaktabImportInput = (
-  input: SharedImportFields & { contributionFrequency?: unknown; category?: unknown; studentCount?: unknown; tag?: unknown },
+  input: SharedImportFields & {
+    fundCategory?: unknown;
+    purpose?: unknown;
+    contributionFrequency?: unknown;
+    category?: unknown;
+    studentCount?: unknown;
+    tag?: unknown;
+  },
   rowNumber: number
 ): MaktabPreviewRow => {
   const shared = finalizeShared(input);
   const warnings = [...shared.warnings];
+  const parsedFundCategory = parseMaktabFundCategory(input.fundCategory || input.purpose);
+  if (parsedFundCategory.warning) warnings.push(parsedFundCategory.warning);
   const frequencyRaw = String(input.contributionFrequency ?? '').trim();
   const categoryRaw = String(input.category ?? '').trim();
   const tag = String(input.tag ?? '').trim() || (shared.type === 'collection' ? frequencyRaw : categoryRaw);
@@ -389,6 +419,7 @@ export const normalizeMaktabImportInput = (
   return {
     rowNumber,
     type: shared.type,
+    fundCategory: parsedFundCategory.value,
     partyName: shared.partyName,
     partyType,
     contributionFrequency,
@@ -410,6 +441,8 @@ export const normalizeMaktabImportInput = (
 export const normalizeMaktabFileRow = (row: any, rowNumber: number): MaktabPreviewRow =>
   normalizeMaktabImportInput({
     type: pickField(row, ['Type', 'type']),
+    fundCategory: pickField(row, ['Fund Category', 'Fund Type', 'Fund Source', 'fundCategory', 'fundType']),
+    purpose: pickField(row, ['Purpose', 'purpose']),
     partyName: pickField(row, ['Party Name', 'partyName', 'contributorName', 'recipientName', 'Name']),
     partyType: pickField(row, ['Party Type', 'partyType', 'contributorType', 'recipientType']),
     amount: pickField(row, ['Amount', 'amount']),

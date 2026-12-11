@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import multer from 'multer';
 import path from 'path';
 import { authMiddleware, adminMiddleware } from '../middleware/auth';
-import MaktabPayment from '../models/MaktabPayment';
+import MaktabPayment, { MAKTAB_FUND_CATEGORIES, type MaktabFundCategory } from '../models/MaktabPayment';
 import MaktabContributor, { IMaktabContributor } from '../models/MaktabContributor';
 import User from '../models/User';
 import { logUserActivity } from '../middleware/activityLogger';
@@ -19,6 +19,8 @@ import {
   type MaktabPreviewRow,
 } from '../utils/fundsImport';
 import { attachResolvedBankName, bankFromNarration, resolveStoredBankName } from '../utils/bankFromNarration';
+import { isEligiblePublicGift } from '../utils/publicGiftsFilter';
+import { isValidUpiId, UPI_ID_ERROR_MESSAGE } from '../utils/upiValidation';
 import maktabWeeklyRoutes from './maktabWeekly';
 import {
   createObjectKey,
@@ -28,10 +30,29 @@ import {
   uploadObject,
 } from '../services/objectStorage';
 
+export interface MaktabCategoryTotals {
+  collected: number;
+  spent: number;
+  currentBalance: number;
+}
+
+export interface MaktabByCategoryTotals {
+  zakat: MaktabCategoryTotals;
+  sadaqah: MaktabCategoryTotals;
+  interest: MaktabCategoryTotals;
+  other: MaktabCategoryTotals;
+}
+
 // Type assertions for static methods
 const MaktabPaymentModel = MaktabPayment as typeof MaktabPayment & {
   hasDuplicateRefId: (refId: string, paymentMethod: string, excludeId?: string) => Promise<boolean>;
-  getTotals: () => Promise<{ totalCollected: number; totalSpent: number; currentBalance: number }>;
+  getTotals: () => Promise<{
+    totalCollected: number;
+    totalSpent: number;
+    currentBalance: number;
+    byCategory: MaktabByCategoryTotals;
+  }>;
+  getTotalsByFundCategory: () => Promise<MaktabByCategoryTotals>;
   getContributorSummary: () => Promise<Array<{
     rank: number;
     contributorId: string | null;
@@ -57,30 +78,46 @@ router.use(maktabWeeklyRoutes);
 
 /**
  * @route   GET /api/maktab/public/recent-gifts
- * @desc    Latest Maktab collections for public display (date, amount, bank, method only)
+ * @desc    Latest Maktab personal contributions with properly written contributor names (date, amount, bank, method only)
  * @access  Public
  */
 router.get('/public/recent-gifts', async (_req: any, res: any) => {
   try {
-    const rows = await MaktabPayment.find({ type: 'collection' })
+    const rows = await MaktabPayment.find({
+      type: 'collection',
+      fundCategory: { $ne: 'Interest' },
+    })
       .sort({ paymentDate: -1, createdAt: -1 })
-      .limit(10)
-      .select({ paymentDate: 1, amount: 1, bankName: 1, paymentMethod: 1, notes: 1, _id: 0 })
+      .limit(50)
+      .select({
+        contributorName: 1,
+        contributorType: 1,
+        fundCategory: 1,
+        paymentDate: 1,
+        amount: 1,
+        bankName: 1,
+        paymentMethod: 1,
+        notes: 1,
+        _id: 0,
+      })
       .lean();
 
-    const gifts = rows.map((row) => {
-      const stored = resolveStoredBankName(row.bankName, row.notes);
-      const method = typeof row.paymentMethod === 'string' ? row.paymentMethod : '';
-      const bankName =
-        stored ||
-        (method === 'UPI Transfer' || method === 'QR Scanner' || method === 'Bank Transfer' ? 'Bank' : '');
-      return {
-        paymentDate: row.paymentDate,
-        amount: row.amount,
-        bankName,
-        paymentMethod: method,
-      };
-    });
+    const gifts = rows
+      .filter((row) => isEligiblePublicGift(row))
+      .slice(0, 10)
+      .map((row) => {
+        const stored = resolveStoredBankName(row.bankName, row.notes);
+        const method = typeof row.paymentMethod === 'string' ? row.paymentMethod : '';
+        const bankName =
+          stored ||
+          (method === 'UPI Transfer' || method === 'QR Scanner' || method === 'Bank Transfer' ? 'Bank' : '');
+        return {
+          paymentDate: row.paymentDate,
+          amount: row.amount,
+          bankName,
+          paymentMethod: method,
+        };
+      });
 
     return res.json({
       status: 'success',
@@ -251,6 +288,7 @@ router.post('/transaction', [
   adminMiddleware,
   upload.single('proofOfPayment'),
   body('type').isIn(['collection', 'spending']).withMessage('Invalid transaction type'),
+  body('fundCategory').optional().isIn([...MAKTAB_FUND_CATEGORIES]).withMessage('Invalid fund category'),
   body('amount').isFloat({ min: 0.01 }).withMessage('Amount must be greater than 0'),
   body('paymentMethod').isIn(['Bank Transfer', 'UPI Transfer', 'Cash', 'Cheque', 'QR Scanner'])
     .withMessage('Invalid payment method'),
@@ -268,6 +306,7 @@ router.post('/transaction', [
 
     const {
       type,
+      fundCategory = 'Other',
       contributorId,
       contributorName,
       contributorType,
@@ -285,6 +324,10 @@ router.post('/transaction', [
       chequeNumber,
       notes,
     } = req.body;
+
+    const resolvedFundCategory: MaktabFundCategory = MAKTAB_FUND_CATEGORIES.includes(fundCategory)
+      ? fundCategory
+      : 'Other';
 
     // Custom validation based on transaction type
     if (type === 'collection') {
@@ -335,12 +378,12 @@ router.post('/transaction', [
       });
     }
 
-    // Validate UPI ID format (number@any)
+    // Validate UPI ID format (e.g., shujaat.ali97@ybl or 9876543210@oksbi)
     if (paymentMethod === 'UPI Transfer' && senderUpiId) {
-      if (!/^\d+@[a-zA-Z]+$/.test(senderUpiId)) {
+      if (!isValidUpiId(senderUpiId)) {
         return res.status(400).json({
           status: 'error',
-          message: 'UPI ID must be in format: number@bank (e.g., 9876543210@oksbi)'
+          message: UPI_ID_ERROR_MESSAGE
         });
       }
     }
@@ -372,18 +415,24 @@ router.post('/transaction', [
       }
     }
 
-    // Check balance for spending transactions
+    // Check per-category balance for spending transactions
     if (type === 'spending') {
       const totals = await MaktabPaymentModel.getTotals();
-      const availableBalance = totals.currentBalance;
+      const categoryKey = resolvedFundCategory.toLowerCase() as keyof MaktabByCategoryTotals;
+      const availableBalance = totals.byCategory[categoryKey]?.currentBalance ?? 0;
       const spendAmount = parseFloat(amount);
 
       if (spendAmount > availableBalance) {
         return res.status(400).json({
           status: 'error',
-          message: `Insufficient balance. Available: ₹${availableBalance.toLocaleString('en-IN')}, Requested: ₹${spendAmount.toLocaleString('en-IN')}`,
+          message: `Insufficient ${resolvedFundCategory} balance. Available ${resolvedFundCategory}: ₹${availableBalance.toLocaleString('en-IN')}, Requested: ₹${spendAmount.toLocaleString('en-IN')}`,
           code: 'INSUFFICIENT_BALANCE',
-          data: { availableBalance, requestedAmount: spendAmount }
+          data: {
+            fundCategory: resolvedFundCategory,
+            availableBalance,
+            totalAvailableBalance: totals.currentBalance,
+            requestedAmount: spendAmount,
+          }
         });
       }
     }
@@ -419,6 +468,7 @@ router.post('/transaction', [
     const newTransaction = new MaktabPayment({
       userId: req.user.userId,
       type,
+      fundCategory: resolvedFundCategory,
       contributorId: finalContributorId,
       contributorName: type === 'collection' ? contributorName?.trim() : undefined,
       contributorType: type === 'collection' ? contributorType : undefined,
@@ -490,7 +540,7 @@ router.post('/transaction', [
 
 /**
  * @route   GET /api/maktab/stats
- * @desc    Get Maktab statistics (totals and balance)
+ * @desc    Get Maktab statistics (totals and balance, including by fund category)
  * @access  Private (Admin/Manager)
  */
 router.get('/stats', authMiddleware, adminMiddleware, async (req: any, res: any) => {
@@ -507,12 +557,31 @@ router.get('/stats', authMiddleware, adminMiddleware, async (req: any, res: any)
   }
 });
 
+/**
+ * @route   GET /api/maktab/stats/split
+ * @desc    Get Maktab statistics split by fund category (Zakat, Sadaqah, Interest, Other)
+ * @access  Private (Admin/Manager)
+ */
+router.get('/stats/split', authMiddleware, adminMiddleware, async (_req: any, res: any) => {
+  try {
+    const byCategory = await MaktabPaymentModel.getTotalsByFundCategory();
+    res.json({
+      status: 'success',
+      data: byCategory,
+    });
+  } catch (error) {
+    console.error('Get maktab split stats error:', error);
+    res.status(500).json({ status: 'error', message: 'Failed to get split stats' });
+  }
+});
+
 const insertMaktabPreviewRow = async (row: MaktabPreviewRow, userId: string) => {
   const paymentDate = isoToLocalDate(row.paymentDate);
   const amount = typeof row.amount === 'number' ? row.amount : 0;
   const doc: any = {
     userId,
     type: row.type,
+    fundCategory: row.fundCategory || 'Other',
     amount,
     currency: 'INR',
     paymentDate,
@@ -659,7 +728,7 @@ router.post('/import/confirm', authMiddleware, adminMiddleware, async (req: any,
  */
 router.get('/payments', authMiddleware, adminMiddleware, async (req: any, res: any) => {
   try {
-    const { type, category, limit = 100, page = 1 } = req.query;
+    const { type, category, fundCategory, limit = 100, page = 1 } = req.query;
 
     const queryObj: any = {};
     if (type && ['collection', 'spending'].includes(type)) {
@@ -668,6 +737,18 @@ router.get('/payments', authMiddleware, adminMiddleware, async (req: any, res: a
 
     if (category && SPENDING_CATEGORIES.includes(category)) {
       queryObj.category = category;
+    }
+
+    if (fundCategory && MAKTAB_FUND_CATEGORIES.includes(fundCategory as MaktabFundCategory)) {
+      if (fundCategory === 'Other') {
+        queryObj.$or = [
+          { fundCategory: 'Other' },
+          { fundCategory: { $exists: false } },
+          { fundCategory: null },
+        ];
+      } else {
+        queryObj.fundCategory = fundCategory;
+      }
     }
 
     const payments = await MaktabPayment.find(queryObj)
@@ -799,12 +880,12 @@ router.put('/payment/:id', [
       payment.bankName = updates.bankName;
     }
 
-    // Validate UPI ID format
+    // Validate UPI ID format (e.g., shujaat.ali97@ybl or 9876543210@oksbi)
     if (updates.senderUpiId) {
-      if (!/^\d+@[a-zA-Z]+$/.test(updates.senderUpiId)) {
-        return res.status(400).json({ status: 'error', message: 'UPI ID must be in format: number@bank (e.g., 9876543210@oksbi)' });
+      if (!isValidUpiId(updates.senderUpiId)) {
+        return res.status(400).json({ status: 'error', message: UPI_ID_ERROR_MESSAGE });
       }
-      payment.senderUpiId = updates.senderUpiId;
+      payment.senderUpiId = String(updates.senderUpiId).trim();
     }
 
     if (updates.chequeNumber) {
@@ -833,6 +914,12 @@ router.put('/payment/:id', [
 
     // Update other fields
     if (updates.type) payment.type = updates.type;
+    if (updates.fundCategory !== undefined) {
+      if (!MAKTAB_FUND_CATEGORIES.includes(updates.fundCategory)) {
+        return res.status(400).json({ status: 'error', message: 'Invalid fund category' });
+      }
+      payment.fundCategory = updates.fundCategory;
+    }
     if (updates.contributorName) payment.contributorName = updates.contributorName;
     if (updates.contributorType) payment.contributorType = updates.contributorType;
     if (updates.contributionFrequency && ['One-time', 'Monthly'].includes(updates.contributionFrequency)) {

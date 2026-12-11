@@ -15,6 +15,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { API_URL, resolveBackendUrl } from '../../config';
 import toast from 'react-hot-toast';
 import { MAX_UPLOAD_SIZE_BYTES, optimizeImageForUpload, readFileAsDataUrl } from '../../utils/imageUpload';
+import { isValidUpiId, UPI_ID_ERROR_MESSAGE, UPI_ID_PLACEHOLDER } from '../../utils/upiValidation';
 import RecordCollection from './RecordCollection';
 import RecordSpending from './RecordSpending';
 import DonorSummary from './DonorSummary';
@@ -241,6 +242,17 @@ const ZakatManagement: React.FC<ZakatManagementProps> = ({
   const handleUpdateTransaction = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingTransaction) return;
+
+    if (editingTransaction.paymentMethod === 'UPI Transfer') {
+      if (!editingTransaction.senderUpiId || !editingTransaction.senderUpiId.trim()) {
+        toast.error('Sender UPI ID is required for UPI Transfer');
+        return;
+      }
+      if (!isValidUpiId(editingTransaction.senderUpiId)) {
+        toast.error(UPI_ID_ERROR_MESSAGE);
+        return;
+      }
+    }
 
     try {
       const token = localStorage.getItem('token');
@@ -1273,6 +1285,7 @@ const ZakatManagement: React.FC<ZakatManagementProps> = ({
                   <label className="block text-sm font-medium text-gray-700 mb-1">Sender UPI ID</label>
                   <input
                     type="text"
+                    placeholder={UPI_ID_PLACEHOLDER}
                     className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                     value={editingTransaction.senderUpiId || ''}
                     onChange={e => setEditingTransaction({...editingTransaction, senderUpiId: e.target.value})}
