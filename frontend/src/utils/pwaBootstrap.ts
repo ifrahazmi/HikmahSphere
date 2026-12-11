@@ -41,6 +41,18 @@ export const fetchBootstrapManifest = async (): Promise<{
   cacheName: string;
   urls: string[];
 } | null> => {
+  if (process.env.NODE_ENV === 'development') {
+    let debugEnabled = false;
+    try {
+      debugEnabled = localStorage.getItem('hsBootstrapDebug') === '1';
+    } catch {
+      debugEnabled = false;
+    }
+    if (!debugEnabled) {
+      return null;
+    }
+  }
+
   try {
     const response = await fetch(BOOTSTRAP_MANIFEST_PATH, { cache: 'no-cache' });
     if (!response.ok) return null;
