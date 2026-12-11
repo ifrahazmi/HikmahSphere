@@ -1,4 +1,8 @@
 import mongoose, { Document, Schema } from 'mongoose';
+import { isValidUpiId, UPI_ID_ERROR_MESSAGE } from '../utils/upiValidation';
+
+export const MAKTAB_FUND_CATEGORIES = ['Zakat', 'Sadaqah', 'Interest', 'Other'] as const;
+export type MaktabFundCategory = (typeof MAKTAB_FUND_CATEGORIES)[number];
 
 export type MaktabSpendingCategory =
   | 'Teacher Salary'
@@ -11,6 +15,7 @@ export type MaktabSpendingCategory =
 export interface IMaktabPayment extends Document {
   userId?: mongoose.Types.ObjectId;
   type: 'collection' | 'spending';
+  fundCategory: MaktabFundCategory;
   // Collection fields
   contributorId?: mongoose.Types.ObjectId;
   contributorName?: string;
@@ -46,6 +51,12 @@ const MaktabPaymentSchema = new Schema<IMaktabPayment>({
     type: String,
     enum: ['collection', 'spending'],
     required: [true, 'Transaction type is required'],
+  },
+  fundCategory: {
+    type: String,
+    enum: ['Zakat', 'Sadaqah', 'Interest', 'Other'],
+    default: 'Other',
+    required: [true, 'Fund category is required'],
   },
   // Collection fields
   contributorId: {
@@ -135,6 +146,7 @@ const MaktabPaymentSchema = new Schema<IMaktabPayment>({
 
 // Indexes for efficient queries
 MaktabPaymentSchema.index({ type: 1, paymentDate: -1 });
+MaktabPaymentSchema.index({ type: 1, fundCategory: 1, paymentDate: -1 });
 MaktabPaymentSchema.index({ type: 1, category: 1, paymentDate: -1 });
 MaktabPaymentSchema.index({ contributorId: 1 });
 MaktabPaymentSchema.index({ transactionRefId: 1, paymentMethod: 1 });
@@ -163,10 +175,10 @@ MaktabPaymentSchema.pre('save', function(next) {
     return next(new Error('Sender UPI ID is required for UPI Transfer payments'));
   }
 
-  // Validate UPI ID format (number@any)
+  // Validate UPI ID format (e.g., shujaat.ali97@ybl or 9876543210@oksbi)
   if (this.paymentMethod === 'UPI Transfer' && this.senderUpiId) {
-    if (!/^\d+@[a-zA-Z]+$/.test(this.senderUpiId)) {
-      return next(new Error('UPI ID must be in format: number@bank (e.g., 9876543210@oksbi)'));
+    if (!isValidUpiId(this.senderUpiId)) {
+      return next(new Error(UPI_ID_ERROR_MESSAGE));
     }
   }
 
@@ -202,22 +214,74 @@ MaktabPaymentSchema.statics.hasDuplicateRefId = async function(
   return !!existing;
 };
 
-// Static method to get totals (collected / spent / balance)
-MaktabPaymentSchema.statics.getTotals = async function() {
-  const collections = await this.aggregate([
-    { $match: { type: 'collection' } },
-    { $group: { _id: null, total: { $sum: '$amount' } } }
+const computeFundCategoryTotals = async (model: any) => {
+  const rows = await model.aggregate([
+    {
+      $group: {
+        _id: {
+          fundCategory: { $ifNull: ['$fundCategory', 'Other'] },
+          type: '$type',
+        },
+        totalAmount: { $sum: '$amount' },
+      },
+    },
   ]);
 
-  const spendings = await this.aggregate([
-    { $match: { type: 'spending' } },
-    { $group: { _id: null, total: { $sum: '$amount' } } }
-  ]);
+  const byCategory = {
+    zakat: { collected: 0, spent: 0, currentBalance: 0 },
+    sadaqah: { collected: 0, spent: 0, currentBalance: 0 },
+    interest: { collected: 0, spent: 0, currentBalance: 0 },
+    other: { collected: 0, spent: 0, currentBalance: 0 },
+  };
+
+  const resolveKey = (value: unknown): keyof typeof byCategory => {
+    if (value === 'Zakat') return 'zakat';
+    if (value === 'Sadaqah') return 'sadaqah';
+    if (value === 'Interest') return 'interest';
+    return 'other';
+  };
+
+  rows.forEach((row: any) => {
+    const key = resolveKey(row?._id?.fundCategory);
+    const amount = Number(row?.totalAmount || 0);
+    if (row?._id?.type === 'collection') {
+      byCategory[key].collected += amount;
+    } else if (row?._id?.type === 'spending') {
+      byCategory[key].spent += amount;
+    }
+  });
+
+  (['zakat', 'sadaqah', 'interest', 'other'] as const).forEach((key) => {
+    byCategory[key].currentBalance = byCategory[key].collected - byCategory[key].spent;
+  });
+
+  return byCategory;
+};
+
+// Static method to get totals split by fund category (Zakat, Sadaqah, Interest, Other)
+MaktabPaymentSchema.statics.getTotalsByFundCategory = async function() {
+  return computeFundCategoryTotals(this);
+};
+
+// Static method to get totals (collected / spent / balance) including per-category breakdown
+MaktabPaymentSchema.statics.getTotals = async function() {
+  const byCategory = await computeFundCategoryTotals(this);
+  const totalCollected =
+    byCategory.zakat.collected +
+    byCategory.sadaqah.collected +
+    byCategory.interest.collected +
+    byCategory.other.collected;
+  const totalSpent =
+    byCategory.zakat.spent +
+    byCategory.sadaqah.spent +
+    byCategory.interest.spent +
+    byCategory.other.spent;
 
   return {
-    totalCollected: collections[0]?.total || 0,
-    totalSpent: spendings[0]?.total || 0,
-    currentBalance: (collections[0]?.total || 0) - (spendings[0]?.total || 0),
+    totalCollected,
+    totalSpent,
+    currentBalance: totalCollected - totalSpent,
+    byCategory,
   };
 };
 

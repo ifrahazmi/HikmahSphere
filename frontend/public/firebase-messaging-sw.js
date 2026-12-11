@@ -447,28 +447,21 @@ messaging.onBackgroundMessage((payload) => {
     payload?.notification?.title || payload?.notification?.body
   );
   if (hasVisibleNotificationPayload) {
-    broadcastToOpenClients({
-      type: APP_MESSAGE_TYPE,
-      payload: normalizedPayload
-    }).catch((error) => {
-      console.error('[firebase-messaging-sw.js] Failed to send message to clients:', error);
-    });
-    
+    const tasks = [
+      broadcastToOpenClients({
+        type: APP_MESSAGE_TYPE,
+        payload: normalizedPayload
+      }).catch((error) => {
+        console.error('[firebase-messaging-sw.js] Failed to send message to clients:', error);
+      }),
+    ];
+
     if (isAdhan) {
-      broadcastToOpenClients({ type: 'HIKMAH_PLAY_ADHAN', payload: normalizedPayload });
+      tasks.push(
+        broadcastToOpenClients({ type: 'HIKMAH_PLAY_ADHAN', payload: normalizedPayload }).catch(() => undefined)
+      );
     }
-    return;
-  }
-
-  broadcastToOpenClients({
-    type: APP_MESSAGE_TYPE,
-    payload: normalizedPayload
-  }).catch((error) => {
-    console.error('[firebase-messaging-sw.js] Failed to send message to clients:', error);
-  });
-
-  if (isAdhan) {
-    broadcastToOpenClients({ type: 'HIKMAH_PLAY_ADHAN', payload: normalizedPayload });
+    return Promise.all(tasks);
   }
 
   const notificationOptions = {
@@ -476,7 +469,8 @@ messaging.onBackgroundMessage((payload) => {
     icon: '/small_logo.jpeg',
     badge: '/small_logo.jpeg',
     tag: normalizedPayload.id,
-    renotify: false,
+    renotify: isAdhan,
+    timestamp: Date.now(),
     vibrate: isAdhan ? [180, 80, 240] : [100, 50, 120],
     sound: isAdhan ? '/sounds/adhan.mp3' : undefined,
     data: {
@@ -490,7 +484,23 @@ messaging.onBackgroundMessage((payload) => {
       : undefined
   };
 
-  self.registration.showNotification(notificationTitle, notificationOptions);
+  const backgroundTasks = [
+    broadcastToOpenClients({
+      type: APP_MESSAGE_TYPE,
+      payload: normalizedPayload
+    }).catch((error) => {
+      console.error('[firebase-messaging-sw.js] Failed to send message to clients:', error);
+    }),
+    self.registration.showNotification(notificationTitle, notificationOptions),
+  ];
+
+  if (isAdhan) {
+    backgroundTasks.push(
+      broadcastToOpenClients({ type: 'HIKMAH_PLAY_ADHAN', payload: normalizedPayload }).catch(() => undefined)
+    );
+  }
+
+  return Promise.all(backgroundTasks);
 });
 
 self.addEventListener('notificationclick', function(event) {

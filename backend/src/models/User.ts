@@ -32,6 +32,8 @@ export interface IUser extends Document {
   }>;
   notificationPermission?: 'granted' | 'denied' | 'default' | 'unknown';
   notificationPermissionUpdatedAt?: Date;
+  locationPermission?: 'granted' | 'denied' | 'default' | 'unknown';
+  locationPermissionUpdatedAt?: Date;
   // Snapshot of the data the server needs to push prayer-time (Adhan) alerts
   // even when the app is closed. Saved by the frontend Prayer Times page.
   prayerPush?: {
@@ -63,6 +65,8 @@ export interface IUser extends Document {
       latitude: number;
       longitude: number;
     };
+    mode?: 'gps' | 'custom';
+    updatedAt?: Date;
   };
   address?: {
     street: string;
@@ -348,6 +352,14 @@ const UserSchema = new Schema<IUser>({
   notificationPermissionUpdatedAt: {
     type: Date,
   },
+  locationPermission: {
+    type: String,
+    enum: ['granted', 'denied', 'default', 'unknown'],
+    default: 'unknown',
+  },
+  locationPermissionUpdatedAt: {
+    type: Date,
+  },
   prayerPush: {
     enabled: { type: Boolean, default: true },
     latitude: { type: Number, min: -90, max: 90 },
@@ -391,6 +403,11 @@ const UserSchema = new Schema<IUser>({
       latitude: { type: Number, min: -90, max: 90 },
       longitude: { type: Number, min: -180, max: 180 },
     },
+    mode: {
+      type: String,
+      enum: ['gps', 'custom'],
+    },
+    updatedAt: { type: Date },
   },
   address: {
     street: { type: String, trim: true },

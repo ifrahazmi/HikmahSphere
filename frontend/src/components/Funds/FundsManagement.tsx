@@ -17,6 +17,11 @@ import ZakatManagement from '../Zakat/ZakatManagement';
 import MaktabManagement from '../Maktab/MaktabManagement';
 import FundsImportModal, { ImportDestination } from './FundsImportModal';
 import { useAuth } from '../../hooks/useAuth';
+import {
+  EMPTY_MAKTAB_BY_CATEGORY,
+  MAKTAB_FUND_CATEGORY_META,
+  type MaktabByCategoryStats,
+} from '../../utils/maktabCategories';
 
 interface CategoryTotals {
   collected: number;
@@ -28,6 +33,7 @@ interface FundsTotals {
   zakat: CategoryTotals;
   sadaqah: CategoryTotals;
   maktab: CategoryTotals;
+  maktabByCategory: MaktabByCategoryStats;
 }
 
 const EMPTY: CategoryTotals = { collected: 0, spent: 0, currentBalance: 0 };
@@ -144,7 +150,12 @@ const FundsManagement: React.FC = () => {
   // Deleting payments is restricted to Super Admin on the server, so only expose the
   // delete UI to them (managers can view/edit/import but not delete).
   const canDeletePayments = hasRole(['superadmin']);
-  const [totals, setTotals] = useState<FundsTotals>({ zakat: EMPTY, sadaqah: EMPTY, maktab: EMPTY });
+  const [totals, setTotals] = useState<FundsTotals>({
+    zakat: EMPTY,
+    sadaqah: EMPTY,
+    maktab: EMPTY,
+    maktabByCategory: EMPTY_MAKTAB_BY_CATEGORY,
+  });
   const [loading, setLoading] = useState(true);
   const [section, setSection] = useState<'zakat' | 'maktab'>('zakat');
   const [showExportOptions, setShowExportOptions] = useState(false);
@@ -165,7 +176,12 @@ const FundsManagement: React.FC = () => {
       const zakatData = await zakatRes.json();
       const maktabData = await maktabRes.json();
 
-      const next: FundsTotals = { zakat: EMPTY, sadaqah: EMPTY, maktab: EMPTY };
+      const next: FundsTotals = {
+        zakat: EMPTY,
+        sadaqah: EMPTY,
+        maktab: EMPTY,
+        maktabByCategory: EMPTY_MAKTAB_BY_CATEGORY,
+      };
 
       if (zakatData.status === 'success' && zakatData.data) {
         next.zakat = {
@@ -186,6 +202,14 @@ const FundsManagement: React.FC = () => {
           spent: maktabData.data.totalSpent || 0,
           currentBalance: maktabData.data.currentBalance || 0,
         };
+        if (maktabData.data.byCategory) {
+          next.maktabByCategory = {
+            zakat: maktabData.data.byCategory.zakat || { ...EMPTY },
+            sadaqah: maktabData.data.byCategory.sadaqah || { ...EMPTY },
+            interest: maktabData.data.byCategory.interest || { ...EMPTY },
+            other: maktabData.data.byCategory.other || { ...EMPTY },
+          };
+        }
       }
 
       setTotals(next);
@@ -333,7 +357,7 @@ const FundsManagement: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         <CategoryCard
           title="Zakat"
-          subtitle="Obligatory charity"
+          subtitle="Zakat Fund (obligatory)"
           theme="emerald"
           icon={<BuildingLibraryIcon className="w-6 h-6" />}
           totals={totals.zakat}
@@ -384,6 +408,50 @@ const FundsManagement: React.FC = () => {
               <p className="text-sm font-bold">{formatINR(grand.spent)}</p>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Maktab Fund Category Breakdown & Combined Zakat */}
+      <div className="bg-white rounded-2xl shadow-sm border border-indigo-100 p-4 sm:p-5 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h4 className="text-sm sm:text-base font-bold text-gray-900">Maktab Fund Breakdown</h4>
+            <p className="text-xs text-gray-500">
+              Separated balances for Zakat, Sadaqah, Interest &amp; Other donations in Maktab
+            </p>
+          </div>
+          <div className="inline-flex items-center gap-2 self-start sm:self-auto px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800">
+            <span>Combined Zakat (Zakat Fund + Maktab Zakat):</span>
+            <span className="font-bold">
+              {formatINR(totals.zakat.currentBalance + totals.maktabByCategory.zakat.currentBalance)}
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+          {MAKTAB_FUND_CATEGORY_META.map((cat) => {
+            const bucket = totals.maktabByCategory[cat.key];
+            return (
+              <div
+                key={cat.value}
+                className={`rounded-xl border border-gray-100 border-l-4 ${cat.cardBorderClass} bg-gray-50/70 p-3`}
+              >
+                <div className="flex items-center justify-between gap-1 mb-1">
+                  <span className="text-xs font-bold text-gray-800">{cat.label}</span>
+                  <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full border ${cat.pillBgClass}`}>
+                    Bal
+                  </span>
+                </div>
+                <p className={`text-base sm:text-lg font-extrabold ${bucket.currentBalance >= 0 ? cat.textClass : 'text-red-600'}`}>
+                  {formatINR(bucket.currentBalance)}
+                </p>
+                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-gray-500">
+                  <span className="text-green-700 font-medium">+{formatINR(bucket.collected)}</span>
+                  <span className="text-red-600 font-medium">-{formatINR(bucket.spent)}</span>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 

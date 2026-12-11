@@ -26,7 +26,7 @@ router.get('/:id/notification-prefs', authMiddleware, async (req: any, res) => {
     }
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: 'User not found' });
-    
+
     return res.json({ notificationPreferences: user.preferences?.notifications?.prayerAlerts || null });
   } catch (err: any) {
     return res.status(500).json({ message: err.message });
@@ -39,19 +39,19 @@ router.put('/:id/notification-prefs', authMiddleware, async (req: any, res) => {
     if (req.user.userId !== req.params.id && !req.user.role?.includes('admin')) {
       return res.status(403).json({ message: 'Forbidden' });
     }
-    
+
     const { notificationPreferences } = req.body;
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: 'User not found' });
-    
+
     if (!user.preferences) user.preferences = {} as any;
     if (!user.preferences.notifications) user.preferences.notifications = {} as any;
-    
+
     user.preferences.notifications.prayerAlerts = notificationPreferences;
-    
+
     user.markModified('preferences');
     await user.save();
-    
+
     return res.json({ message: 'Updated', notificationPreferences: user.preferences.notifications.prayerAlerts });
   } catch (err: any) {
     return res.status(500).json({ message: err.message });
@@ -90,12 +90,12 @@ router.put('/:id/prayer-push', authMiddleware, async (req: any, res) => {
     };
     const savedTimes = times && typeof times === 'object'
       ? {
-          ...(normalizeHHMM(times.Fajr) ? { Fajr: normalizeHHMM(times.Fajr) } : {}),
-          ...(normalizeHHMM(times.Dhuhr) ? { Dhuhr: normalizeHHMM(times.Dhuhr) } : {}),
-          ...(normalizeHHMM(times.Asr) ? { Asr: normalizeHHMM(times.Asr) } : {}),
-          ...(normalizeHHMM(times.Maghrib) ? { Maghrib: normalizeHHMM(times.Maghrib) } : {}),
-          ...(normalizeHHMM(times.Isha) ? { Isha: normalizeHHMM(times.Isha) } : {}),
-        }
+        ...(normalizeHHMM(times.Fajr) ? { Fajr: normalizeHHMM(times.Fajr) } : {}),
+        ...(normalizeHHMM(times.Dhuhr) ? { Dhuhr: normalizeHHMM(times.Dhuhr) } : {}),
+        ...(normalizeHHMM(times.Asr) ? { Asr: normalizeHHMM(times.Asr) } : {}),
+        ...(normalizeHHMM(times.Maghrib) ? { Maghrib: normalizeHHMM(times.Maghrib) } : {}),
+        ...(normalizeHHMM(times.Isha) ? { Isha: normalizeHHMM(times.Isha) } : {}),
+      }
       : undefined;
 
     user.prayerPush = {
@@ -117,6 +117,8 @@ router.put('/:id/prayer-push', authMiddleware, async (req: any, res) => {
       ...(typeof city === 'string' && city.trim() ? { city: city.trim() } : user.location?.city ? { city: user.location.city } : {}),
       ...(typeof country === 'string' && country.trim() ? { country: country.trim() } : user.location?.country ? { country: user.location.country } : {}),
       coordinates: { latitude: lat, longitude: lon },
+      ...(user.location?.mode ? { mode: user.location.mode } : {}),
+      updatedAt: new Date(),
     } as any;
 
     user.markModified('prayerPush');
@@ -129,31 +131,47 @@ router.put('/:id/prayer-push', authMiddleware, async (req: any, res) => {
   }
 });
 
-// Get saved prayer/geo location for a logged-in user (null when never granted).
+const ALLOWED_LOCATION_PERMISSIONS = new Set(['granted', 'denied', 'default', 'unknown']);
+
+// Get saved prayer/geo location and permission state for a logged-in user.
 router.get('/:id/location', authMiddleware, async (req: any, res) => {
   try {
     if (req.user.userId !== req.params.id && !req.user.role?.includes('admin')) {
       return res.status(403).json({ message: 'Forbidden' });
     }
 
-    const user = await User.findById(req.params.id).select('location prayerPush');
+    const user = await User.findById(req.params.id).select('location prayerPush locationPermission locationPermissionUpdatedAt');
     if (!user) return res.status(404).json({ message: 'User not found' });
 
     const loc = user.location;
     const push = user.prayerPush as any;
     const lat = loc?.coordinates?.latitude ?? push?.latitude;
     const lon = loc?.coordinates?.longitude ?? push?.longitude;
+    const hasSavedCoords = Number.isFinite(Number(lat)) && Number.isFinite(Number(lon));
+    const savedPermission =
+      user.locationPermission && user.locationPermission !== 'unknown'
+        ? user.locationPermission
+        : hasSavedCoords
+          ? 'granted'
+          : 'unknown';
 
-    if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon))) {
-      return res.json({ location: null });
+    if (!hasSavedCoords) {
+      return res.json({
+        location: null,
+        locationPermission: savedPermission,
+        locationPermissionUpdatedAt: user.locationPermissionUpdatedAt || null,
+      });
     }
 
     return res.json({
+      locationPermission: savedPermission,
+      locationPermissionUpdatedAt: user.locationPermissionUpdatedAt || null,
       location: {
         latitude: Number(lat),
         longitude: Number(lon),
         city: loc?.city || push?.city || undefined,
         country: loc?.country || push?.country || undefined,
+        mode: loc?.mode === 'custom' ? 'custom' : 'gps',
         method: push?.method,
         school: push?.school,
       },
@@ -166,14 +184,14 @@ router.get('/:id/location', authMiddleware, async (req: any, res) => {
   }
 });
 
-// Persist browser-granted location for prayer times (and sync prayerPush coords).
+// Persist browser-granted (or custom) location for prayer times (and sync prayerPush coords).
 router.put('/:id/location', authMiddleware, async (req: any, res) => {
   try {
     if (req.user.userId !== req.params.id && !req.user.role?.includes('admin')) {
       return res.status(403).json({ message: 'Forbidden' });
     }
 
-    const { latitude, longitude, city, country, method, school } = req.body || {};
+    const { latitude, longitude, city, country, method, school, mode, locationPermission } = req.body || {};
     const lat = Number(latitude);
     const lon = Number(longitude);
     if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180) {
@@ -189,12 +207,23 @@ router.put('/:id/location', authMiddleware, async (req: any, res) => {
     const normalizedMethod = Number.isFinite(Number(method))
       ? Number(method)
       : (Number.isFinite(Number(user.prayerPush?.method)) ? Number(user.prayerPush?.method) : 1);
+    const normalizedMode = mode === 'custom' ? 'custom' : 'gps';
 
     user.location = {
       ...(cityTrim ? { city: cityTrim } : {}),
       ...(countryTrim ? { country: countryTrim } : {}),
       coordinates: { latitude: lat, longitude: lon },
+      mode: normalizedMode,
+      updatedAt: new Date(),
     } as any;
+
+    if (typeof locationPermission === 'string' && ALLOWED_LOCATION_PERMISSIONS.has(locationPermission)) {
+      user.locationPermission = locationPermission as any;
+      user.locationPermissionUpdatedAt = new Date();
+    } else if (normalizedMode === 'gps') {
+      user.locationPermission = 'granted';
+      user.locationPermissionUpdatedAt = new Date();
+    }
 
     user.prayerPush = {
       ...(user.prayerPush || {}),
@@ -214,14 +243,45 @@ router.put('/:id/location', authMiddleware, async (req: any, res) => {
 
     return res.json({
       message: 'Location saved',
+      locationPermission: user.locationPermission || 'unknown',
       location: {
         latitude: lat,
         longitude: lon,
         city: cityTrim,
         country: countryTrim,
+        mode: normalizedMode,
         method: normalizedMethod,
         school: normalizedSchool,
       },
+    });
+  } catch (err: any) {
+    return res.status(500).json({ message: err.message });
+  }
+});
+
+// Persist location permission decision (granted/denied/default) independently of coordinates.
+router.put('/:id/location-permission', authMiddleware, async (req: any, res) => {
+  try {
+    if (req.user.userId !== req.params.id && !req.user.role?.includes('admin')) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
+
+    const permission = typeof req.body?.permission === 'string' ? req.body.permission.trim() : '';
+    if (!ALLOWED_LOCATION_PERMISSIONS.has(permission)) {
+      return res.status(400).json({ message: 'Valid location permission state is required' });
+    }
+
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    user.locationPermission = permission as any;
+    user.locationPermissionUpdatedAt = new Date();
+    await user.save();
+
+    return res.json({
+      message: 'Location permission saved',
+      locationPermission: user.locationPermission,
+      locationPermissionUpdatedAt: user.locationPermissionUpdatedAt,
     });
   } catch (err: any) {
     return res.status(500).json({ message: err.message });
@@ -234,15 +294,15 @@ router.put('/:id/preferences', authMiddleware, async (req: any, res) => {
     if (req.user.userId !== req.params.id && !req.user.role?.includes('admin')) {
       return res.status(403).json({ message: 'Forbidden' });
     }
-    
+
     const { preferences } = req.body;
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: 'User not found' });
-    
+
     user.preferences = { ...user.preferences, ...preferences };
     user.markModified('preferences');
     await user.save();
-    
+
     return res.json({ message: 'Updated', preferences: user.preferences });
   } catch (err: any) {
     return res.status(500).json({ message: err.message });

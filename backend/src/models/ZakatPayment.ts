@@ -1,4 +1,5 @@
 import mongoose, { Document, Schema } from 'mongoose';
+import { isValidUpiId, UPI_ID_ERROR_MESSAGE } from '../utils/upiValidation';
 
 export interface IZakatPayment extends Document {
   userId?: mongoose.Types.ObjectId;
@@ -142,10 +143,10 @@ ZakatPaymentSchema.pre('save', function(next) {
     return next(new Error('Sender UPI ID is required for UPI Transfer payments'));
   }
   
-  // Validate UPI ID format (number@any)
+  // Validate UPI ID format (e.g., shujaat.ali97@ybl or 9876543210@oksbi)
   if (this.paymentMethod === 'UPI Transfer' && this.senderUpiId) {
-    if (!/^\d+@[a-zA-Z]+$/.test(this.senderUpiId)) {
-      return next(new Error('UPI ID must be in format: number@bank (e.g., 9876543210@oksbi)'));
+    if (!isValidUpiId(this.senderUpiId)) {
+      return next(new Error(UPI_ID_ERROR_MESSAGE));
     }
   }
 

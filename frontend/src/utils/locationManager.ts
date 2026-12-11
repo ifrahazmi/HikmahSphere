@@ -131,16 +131,45 @@ export const calculateCoordinateDistanceKm = (
 
 export interface CheckLocationAccessOptions {
   force?: boolean;
+  silentOnly?: boolean;
   intervalMs?: number;
   currentLocation?: UserLocation | null;
   reverseGeocode?: (lat: number, lon: number) => Promise<{ city?: string; country?: string }>;
 }
+
+export const queryGeolocationPermissionState = async (): Promise<
+  'granted' | 'denied' | 'prompt' | 'unsupported'
+> => {
+  if (
+    typeof navigator === 'undefined' ||
+    !('permissions' in navigator) ||
+    typeof navigator.permissions?.query !== 'function'
+  ) {
+    return 'unsupported';
+  }
+  try {
+    const permission = await navigator.permissions.query({
+      name: 'geolocation' as PermissionName,
+    });
+    if (
+      permission.state === 'granted' ||
+      permission.state === 'denied' ||
+      permission.state === 'prompt'
+    ) {
+      return permission.state;
+    }
+    return 'unsupported';
+  } catch {
+    return 'unsupported';
+  }
+};
 
 export const checkLocationAccess = async (
   options: CheckLocationAccessOptions = {}
 ): Promise<LocationCheckResult> => {
   const {
     force = false,
+    silentOnly = false,
     intervalMs = TWO_HOURS_MS,
     currentLocation,
     reverseGeocode,
@@ -162,18 +191,29 @@ export const checkLocationAccess = async (
   }
 
   // Attempt to query current permissions status if available
-  if ('permissions' in navigator && typeof navigator.permissions.query === 'function') {
-    try {
-      const permission = await navigator.permissions.query({ name: 'geolocation' as PermissionName });
-      if (permission.state === 'denied') {
-        recordLocationCheck();
-        return {
-          status: 'denied',
-          message: 'Location permission denied by user',
-        };
-      }
-    } catch {
-      // Permissions API query not supported for geolocation in some browsers; proceed to getCurrentPosition
+  const permissionState = await queryGeolocationPermissionState();
+  if (permissionState === 'denied') {
+    recordLocationCheck();
+    return {
+      status: 'denied',
+      message: 'Location permission denied by user',
+    };
+  }
+
+  // Background 2-hour checks must NEVER trigger an unsolicited OS/browser popup
+  if (silentOnly && permissionState !== 'granted') {
+    if (permissionState === 'prompt') {
+      return {
+        status: 'prompt',
+        message: 'Location permission requires explicit user gesture',
+      };
+    }
+    // When Permissions API is unsupported, skip silent prompt unless user already has a saved GPS session
+    if (permissionState === 'unsupported' && currentLocation?.mode !== 'gps') {
+      return {
+        status: 'skipped',
+        message: 'Permissions API unavailable; skipping silent background geolocation check',
+      };
     }
   }
 

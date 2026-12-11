@@ -19,6 +19,11 @@ import ZakatManagement from '../components/Zakat/ZakatManagement';
 import MaktabManagement from '../components/Maktab/MaktabManagement';
 import PageSEO from '../components/PageSEO';
 import { API_URL } from '../config';
+import {
+  EMPTY_MAKTAB_BY_CATEGORY,
+  MAKTAB_FUND_CATEGORY_META,
+  type MaktabByCategoryStats,
+} from '../utils/maktabCategories';
 
 interface NisabData {
   gold: number;
@@ -76,9 +81,41 @@ const ZakatCalculator: React.FC = () => {
   const { hasRole } = useAuth();
   const [nisabData, setNisabData] = useState<NisabData | null>(null);
   const [activeTab, setActiveTab] = useState<'calculator' | 'management' | 'maktab'>('calculator');
+  const [maktabByCategory, setMaktabByCategory] = useState<MaktabByCategoryStats>(EMPTY_MAKTAB_BY_CATEGORY);
 
   // Check if user is admin or manager
   const isAdmin = hasRole(['superadmin', 'manager']);
+
+  const fetchMaktabCategorySummary = useCallback(async () => {
+    if (!isAdmin) return;
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) return;
+      const response = await fetch(`${API_URL}/maktab/stats`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await response.json();
+      if (data.status === 'success' && data.data?.byCategory) {
+        setMaktabByCategory({
+          zakat: data.data.byCategory.zakat || { collected: 0, spent: 0, currentBalance: 0 },
+          sadaqah: data.data.byCategory.sadaqah || { collected: 0, spent: 0, currentBalance: 0 },
+          interest: data.data.byCategory.interest || { collected: 0, spent: 0, currentBalance: 0 },
+          other: data.data.byCategory.other || { collected: 0, spent: 0, currentBalance: 0 },
+        });
+      }
+    } catch (error) {
+      console.error('Failed to load Maktab fund breakdown:', error);
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    void fetchMaktabCategorySummary();
+    const handleFundsChanged = () => {
+      void fetchMaktabCategorySummary();
+    };
+    window.addEventListener('funds-data-changed', handleFundsChanged);
+    return () => window.removeEventListener('funds-data-changed', handleFundsChanged);
+  }, [fetchMaktabCategorySummary]);
 
   // Currency display names
   const currencyNames: Record<string, string> = {
@@ -331,17 +368,67 @@ const ZakatCalculator: React.FC = () => {
 
         {/* Show Zakat Management for Admin */}
         {isAdmin && activeTab === 'management' ? (
-          <ZakatManagement 
-            showStats={false}
-            showExport={false}
-            showDelete={false}
-            showDonorSummary={false}
-            showRecordButtons={true}
-            showFilters={true}
-          />
+          <div className="space-y-6">
+            {/* Maktab Zakat & Fund Categories Summary on Zakat Page */}
+            <div className="bg-white rounded-2xl shadow-md border border-indigo-100 p-4 sm:p-5 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-gray-900">
+                    Maktab Fund Categories Overview
+                  </h3>
+                  <p className="text-xs sm:text-sm text-gray-500">
+                    Separated balances in Maktab across Zakat, Sadaqah, Interest &amp; Other contributions
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('maktab')}
+                  className="self-start sm:self-auto px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors"
+                >
+                  Open Maktab Center →
+                </button>
+              </div>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                {MAKTAB_FUND_CATEGORY_META.map((cat) => {
+                  const bucket = maktabByCategory[cat.key];
+                  return (
+                    <div
+                      key={cat.value}
+                      className={`rounded-xl border border-gray-100 border-l-4 ${cat.cardBorderClass} bg-gray-50/70 p-3`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-bold text-gray-800">{cat.label}</span>
+                        <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full border ${cat.pillBgClass}`}>
+                          Maktab
+                        </span>
+                      </div>
+                      <p className={`text-base sm:text-lg font-extrabold mt-1 ${
+                        bucket.currentBalance >= 0 ? cat.textClass : 'text-red-600'
+                      }`}>
+                        ₹{bucket.currentBalance.toLocaleString('en-IN')}
+                      </p>
+                      <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[11px] text-gray-500">
+                        <span className="text-green-700 font-medium">In: ₹{bucket.collected.toLocaleString('en-IN')}</span>
+                        <span className="text-red-600 font-medium">Out: ₹{bucket.spent.toLocaleString('en-IN')}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <ZakatManagement
+              showStats={true}
+              showExport={false}
+              showDelete={false}
+              showDonorSummary={false}
+              showRecordButtons={true}
+              showFilters={true}
+            />
+          </div>
         ) : isAdmin && activeTab === 'maktab' ? (
           <MaktabManagement
-            showStats={false}
+            showStats={true}
             showExport={false}
             showDelete={false}
             showContributorSummary={false}

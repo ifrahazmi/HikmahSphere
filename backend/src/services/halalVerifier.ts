@@ -94,85 +94,96 @@ export const checkHalalApiKeyStatus = async (forceRefresh = false): Promise<Hala
 	}
 
 	const keyMasked = maskApiKey(apiKey);
-	const controller = new AbortController();
-	const timeout = setTimeout(() => controller.abort(), 8000);
+	const STATUS_CHECK_TIMEOUT_MS = 15000;
+	const MAX_ATTEMPTS = 2;
 
-	try {
-		const response = await fetch(HALAL_CHECK_URL, {
-			method: 'POST',
-			signal: controller.signal,
-			headers: {
-				'Content-Type': 'application/json',
-				'X-RapidAPI-Key': apiKey,
-				'X-RapidAPI-Host': 'halalcheck-api.p.rapidapi.com',
-			},
-			body: JSON.stringify({ query: '3017620422003', type: 'barcode', fetch_detail: false }),
-		});
+	let lastError: unknown = null;
+	for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+		const controller = new AbortController();
+		const timeout = setTimeout(() => controller.abort(), STATUS_CHECK_TIMEOUT_MS);
 
-		const bodyText = await response.text();
-		let parsed: Record<string, unknown> = {};
 		try {
-			parsed = JSON.parse(bodyText) as Record<string, unknown>;
-		} catch {
-			// Non-json response
+			const response = await fetch(HALAL_CHECK_URL, {
+				method: 'POST',
+				signal: controller.signal,
+				headers: {
+					'Content-Type': 'application/json',
+					'X-RapidAPI-Key': apiKey,
+					'X-RapidAPI-Host': 'halalcheck-api.p.rapidapi.com',
+				},
+				body: JSON.stringify({ query: '3017620422003', type: 'barcode', fetch_detail: false }),
+			});
+
+			const bodyText = await response.text();
+			let parsed: Record<string, unknown> = {};
+			try {
+				parsed = JSON.parse(bodyText) as Record<string, unknown>;
+			} catch {
+				// Non-json response
+			}
+
+			let statusCode: HalalApiKeyStatusCode = 'working';
+			let working = false;
+			let message = 'RapidAPI key is valid and responding.';
+
+			if (response.status === 200 || response.status === 404) {
+				working = true;
+				statusCode = 'working';
+				message = 'RapidAPI HalalCheck service is reachable and key is valid.';
+			} else if (response.status === 403) {
+				statusCode = 'unsubscribed';
+				message = typeof parsed.message === 'string'
+					? parsed.message
+					: 'Forbidden: API key is not subscribed to HalalCheck API on RapidAPI.';
+			} else if (response.status === 401) {
+				statusCode = 'invalid_key';
+				message = typeof parsed.message === 'string'
+					? parsed.message
+					: 'Unauthorized: Invalid RapidAPI key.';
+			} else if (response.status === 429) {
+				statusCode = 'quota_exceeded';
+				message = typeof parsed.message === 'string'
+					? parsed.message
+					: 'Too Many Requests: RapidAPI rate limit or quota exceeded.';
+			} else {
+				statusCode = 'network_error';
+				message = `Unexpected response from RapidAPI (HTTP ${response.status}).`;
+			}
+
+			const result: HalalApiKeyStatus = {
+				configured: true,
+				keyMasked,
+				working,
+				status: statusCode,
+				httpStatus: response.status,
+				message,
+				checkedAt: new Date().toISOString(),
+			};
+
+			cachedKeyStatus = result;
+			lastStatusCheckTime = now;
+			return result;
+		} catch (error) {
+			lastError = error;
+			if (attempt < MAX_ATTEMPTS) {
+				await new Promise((resolve) => setTimeout(resolve, 1000));
+			}
+		} finally {
+			clearTimeout(timeout);
 		}
-
-		let statusCode: HalalApiKeyStatusCode = 'working';
-		let working = false;
-		let message = 'RapidAPI key is valid and responding.';
-
-		if (response.status === 200 || response.status === 404) {
-			working = true;
-			statusCode = 'working';
-			message = 'RapidAPI HalalCheck service is reachable and key is valid.';
-		} else if (response.status === 403) {
-			statusCode = 'unsubscribed';
-			message = typeof parsed.message === 'string'
-				? parsed.message
-				: 'Forbidden: API key is not subscribed to HalalCheck API on RapidAPI.';
-		} else if (response.status === 401) {
-			statusCode = 'invalid_key';
-			message = typeof parsed.message === 'string'
-				? parsed.message
-				: 'Unauthorized: Invalid RapidAPI key.';
-		} else if (response.status === 429) {
-			statusCode = 'quota_exceeded';
-			message = typeof parsed.message === 'string'
-				? parsed.message
-				: 'Too Many Requests: RapidAPI rate limit or quota exceeded.';
-		} else {
-			statusCode = 'network_error';
-			message = `Unexpected response from RapidAPI (HTTP ${response.status}).`;
-		}
-
-		const result: HalalApiKeyStatus = {
-			configured: true,
-			keyMasked,
-			working,
-			status: statusCode,
-			httpStatus: response.status,
-			message,
-			checkedAt: new Date().toISOString(),
-		};
-
-		cachedKeyStatus = result;
-		lastStatusCheckTime = now;
-		return result;
-	} catch (error) {
-		const result: HalalApiKeyStatus = {
-			configured: true,
-			keyMasked,
-			working: false,
-			status: 'network_error',
-			message: error instanceof Error ? error.message : 'Failed to reach RapidAPI host.',
-			checkedAt: new Date().toISOString(),
-		};
-		cachedKeyStatus = result;
-		lastStatusCheckTime = now;
-		return result;
-	} finally {
-		clearTimeout(timeout);
 	}
+
+	const result: HalalApiKeyStatus = {
+		configured: true,
+		keyMasked,
+		working: false,
+		status: 'network_error',
+		message: lastError instanceof Error ? lastError.message : 'Failed to reach RapidAPI host.',
+		checkedAt: new Date().toISOString(),
+	};
+	cachedKeyStatus = result;
+	lastStatusCheckTime = now;
+	return result;
 };
 
 type OpenFoodFactsProduct = {
@@ -204,7 +215,7 @@ const getHalalCheckByBarcode = async (barcode: string): Promise<HalalCheckResult
 	const startedAt = Date.now();
 	appLogger.info('halalcheck_lookup_started', { barcode });
 	const controller = new AbortController();
-	const timeout = setTimeout(() => controller.abort(), 8000);
+	const timeout = setTimeout(() => controller.abort(), 12000);
 	try {
 		const response = await fetch(HALAL_CHECK_URL, {
 			method: 'POST',

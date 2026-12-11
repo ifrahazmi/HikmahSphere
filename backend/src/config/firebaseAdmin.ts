@@ -158,15 +158,29 @@ export const sendMulticastNotification = async (
             ...(data || {}),
         });
 
+        const isAdhan = data?.type === 'adhan' || data?.playAdhan === '1';
         const clickLink = typeof data?.url === 'string' && data.url
             ? data.url
             : '/prayers';
+        const ttlSeconds = isAdhan ? 120 : 86400;
+        const apnsExpiration = String(Math.floor(Date.now() / 1000) + ttlSeconds);
         const webpush = {
             headers: {
                 Urgency: 'high' as const,
+                TTL: String(ttlSeconds),
             },
             fcmOptions: {
                 link: clickLink,
+            },
+        };
+        const androidConfig: admin.messaging.AndroidConfig = {
+            priority: 'high',
+            ...(isAdhan ? { ttl: ttlSeconds * 1000 } : {}),
+        };
+        const apnsConfig: admin.messaging.ApnsConfig = {
+            headers: {
+                'apns-priority': '10',
+                'apns-expiration': apnsExpiration,
             },
         };
 
@@ -174,15 +188,16 @@ export const sendMulticastNotification = async (
             ? {
                 data: normalizedData,
                 webpush,
-                android: {
-                    priority: 'high',
-                },
+                android: androidConfig,
+                apns: apnsConfig,
                 tokens,
             }
             : {
                 notification: { title, body },
                 data: normalizeNotificationData(data),
                 webpush,
+                android: androidConfig,
+                apns: apnsConfig,
                 tokens,
             };
 

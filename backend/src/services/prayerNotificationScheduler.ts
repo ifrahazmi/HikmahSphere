@@ -9,8 +9,9 @@ import {
 } from './prayerTimesProvider';
 import { getPrayerNotificationCopy, isFridayInTimezone } from '../utils/fridayPrayerNotification';
 
-const INTERVAL_MS = 60 * 1000;
-let schedulerHandle: NodeJS.Timeout | null = null;
+const SECOND_GUARD_INTERVAL_MS = 20 * 1000;
+let minuteAlignedTimeout: NodeJS.Timeout | null = null;
+let safetyIntervalHandle: NodeJS.Timeout | null = null;
 let isRunning = false;
 
 const PRAYERS: Array<keyof ProviderPrayerTimes> = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
@@ -69,10 +70,58 @@ const runTick = async () => {
 
     if (!users.length) return;
 
-    const serverDateKey = new Date().toISOString().slice(0, 10);
+    const fallbackServerDateKey = new Date().toISOString().slice(0, 10);
 
-    // Cache today's times per unique location so we don't refetch per user.
+    // Phase 1: Identify unique uncached locations and pre-fetch them in parallel
+    // so later users never wait sequentially on upstream HTTP requests.
+    const locationLookupQueue = new Map<
+      string,
+      { latitude: number; longitude: number; method: number; school: number; dateKey: string }
+    >();
+
+    for (const user of users) {
+      const push = (user as any).prayerPush;
+      if (!push) continue;
+      if (collectTokens(user).length === 0) continue;
+
+      const method = Number(push.method) || 1;
+      const school = Number(push.school) || 1;
+      const timezone = typeof push.timezone === 'string' && push.timezone ? push.timezone : null;
+      const userLocalDateKey = timezone ? getCurrentDateKeyInTimezone(timezone) : fallbackServerDateKey;
+
+      const hasFreshSavedTimes =
+        Boolean(timezone && push.times && push.timesDate && push.timesDate === userLocalDateKey);
+      if (hasFreshSavedTimes) continue;
+
+      const locKey = `${push.latitude.toFixed(4)}:${push.longitude.toFixed(4)}:${method}:${school}:${userLocalDateKey}`;
+      if (!locationLookupQueue.has(locKey)) {
+        locationLookupQueue.set(locKey, {
+          latitude: push.latitude,
+          longitude: push.longitude,
+          method,
+          school,
+          dateKey: userLocalDateKey,
+        });
+      }
+    }
+
     const timesByLocation = new Map<string, Awaited<ReturnType<typeof getTodayPrayerTimes>>>();
+    if (locationLookupQueue.size > 0) {
+      const entries = Array.from(locationLookupQueue.entries());
+      const resolved = await Promise.allSettled(
+        entries.map(([, req]) =>
+          getTodayPrayerTimes(req.latitude, req.longitude, req.method, req.school, req.dateKey)
+        )
+      );
+      entries.forEach(([locKey], index) => {
+        const outcome = resolved[index];
+        timesByLocation.set(locKey, outcome && outcome.status === 'fulfilled' ? outcome.value : null);
+      });
+    }
+
+    // Phase 2: Build notification tasks and dispatch concurrently so all users
+    // receive live prayer pushes simultaneously at `:00` seconds.
+    const dispatchTasks: Array<Promise<void>> = [];
 
     for (const user of users) {
       const push = (user as any).prayerPush;
@@ -84,27 +133,18 @@ const runTick = async () => {
       const method = Number(push.method) || 1;
       const school = Number(push.school) || 1;
 
-      // Timezone used to read the user's local clock.
       let timezone: string | null =
         typeof push.timezone === 'string' && push.timezone ? push.timezone : null;
+      const userLocalDateKey = timezone ? getCurrentDateKeyInTimezone(timezone) : fallbackServerDateKey;
 
-      // Prefer the EXACT times the Prayer Times page displayed for the user's
-      // current local day, so the Adhan fires at precisely the shown start
-      // time. Otherwise recompute today's times (which also yields a timezone).
       let prayerTimes: Partial<ProviderPrayerTimes> | null = null;
-      if (timezone && push.times && push.timesDate) {
-        if (push.timesDate === getCurrentDateKeyInTimezone(timezone)) {
-          prayerTimes = push.times as Partial<ProviderPrayerTimes>;
-        }
+      if (timezone && push.times && push.timesDate && push.timesDate === userLocalDateKey) {
+        prayerTimes = push.times as Partial<ProviderPrayerTimes>;
       }
 
       if (!prayerTimes) {
-        const locKey = `${push.latitude.toFixed(4)}:${push.longitude.toFixed(4)}:${method}:${school}`;
-        let computed = timesByLocation.get(locKey);
-        if (computed === undefined) {
-          computed = await getTodayPrayerTimes(push.latitude, push.longitude, method, school, serverDateKey);
-          timesByLocation.set(locKey, computed);
-        }
+        const locKey = `${push.latitude.toFixed(4)}:${push.longitude.toFixed(4)}:${method}:${school}:${userLocalDateKey}`;
+        const computed = timesByLocation.get(locKey);
         if (!computed) continue;
         prayerTimes = computed.times;
         if (!timezone) timezone = computed.timezone;
@@ -116,7 +156,6 @@ const runTick = async () => {
       if (!nowHHMM) continue;
       const localDateKey = getCurrentDateKeyInTimezone(timezone);
       const friday = isFridayInTimezone(timezone);
-
       const prayerAlerts = (user as any)?.preferences?.notifications?.prayerAlerts;
 
       for (const prayer of PRAYERS) {
@@ -138,27 +177,36 @@ const runTick = async () => {
           url: `/prayers?playAdhan=1&prayer=${encodeURIComponent(prayer)}`,
           notificationId,
           playAdhan: '1',
+          sentAt: String(Date.now()),
         };
 
-        try {
-          await sendMulticastNotification(tokens, title, body, data, { dataOnly: true });
-        } catch (err) {
-          console.error(`Prayer push: FCM send failed for user ${user._id}:`, err);
-        }
+        dispatchTasks.push(
+          (async () => {
+            try {
+              await sendMulticastNotification(tokens, title, body, data, { dataOnly: true });
+            } catch (err) {
+              console.error(`Prayer push: FCM send failed for user ${user._id}:`, err);
+            }
 
-        try {
-          await UserNotification.create({
-            userId: user._id,
-            title,
-            body,
-            data,
-            source: 'prayer-adhan',
-            read: false,
-          });
-        } catch (err) {
-          console.error(`Prayer push: failed to store bell notification for user ${user._id}:`, err);
-        }
+            try {
+              await UserNotification.create({
+                userId: user._id,
+                title,
+                body,
+                data,
+                source: 'prayer-adhan',
+                read: false,
+              });
+            } catch (err) {
+              console.error(`Prayer push: failed to store bell notification for user ${user._id}:`, err);
+            }
+          })()
+        );
       }
+    }
+
+    if (dispatchTasks.length > 0) {
+      await Promise.allSettled(dispatchTasks);
     }
   } catch (error) {
     console.error('Prayer notification scheduler tick failed:', error);
@@ -167,17 +215,34 @@ const runTick = async () => {
   }
 };
 
+const scheduleNextMinuteTick = () => {
+  if (!safetyIntervalHandle) return;
+  // Fire right after the minute boundary (:00.050s) with zero cumulative drift.
+  const msUntilNextMinute = 60000 - (Date.now() % 60000) + 50;
+  minuteAlignedTimeout = setTimeout(() => {
+    void runTick().finally(() => {
+      scheduleNextMinuteTick();
+    });
+  }, msUntilNextMinute);
+};
+
 export const startPrayerNotificationScheduler = () => {
-  if (schedulerHandle) return;
-  schedulerHandle = setInterval(() => {
+  if (safetyIntervalHandle) return;
+  safetyIntervalHandle = setInterval(() => {
     void runTick();
-  }, INTERVAL_MS);
+  }, SECOND_GUARD_INTERVAL_MS);
+  scheduleNextMinuteTick();
   void runTick();
-  console.log('Prayer (Adhan) notification scheduler started');
+  console.log('Prayer (Adhan) notification scheduler started (minute-aligned live delivery)');
 };
 
 export const stopPrayerNotificationScheduler = () => {
-  if (!schedulerHandle) return;
-  clearInterval(schedulerHandle);
-  schedulerHandle = null;
+  if (minuteAlignedTimeout) {
+    clearTimeout(minuteAlignedTimeout);
+    minuteAlignedTimeout = null;
+  }
+  if (safetyIntervalHandle) {
+    clearInterval(safetyIntervalHandle);
+    safetyIntervalHandle = null;
+  }
 };

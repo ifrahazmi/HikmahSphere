@@ -3,7 +3,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from './useAuth';
 import { useNotification } from '../contexts/NotificationContext';
 import { playAdhanAudio, setupAdhanAudioUnlock } from '../utils/adhanAudio';
-import { getLocalDateKey } from '../utils/adhanStorage';
+import { getLocalDateKey, hasAdhanFiredToday, markAdhanFiredToday } from '../utils/adhanStorage';
 import { getPrayerNotificationCopy, isFridayLocal } from '../utils/fridayPrayerNotification';
 
 interface PrayerTimes {
@@ -21,7 +21,7 @@ interface NotificationPreferences {
   };
 }
 
-const prayerOrder = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+const prayerOrder = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'] as const;
 
 // Robustly parse prayer time strings. Handles 24h ("17:30"), values with a
 // timezone suffix ("17:30 (EET)"), and 12h with meridian ("5:30 PM").
@@ -50,7 +50,8 @@ export const usePrayerNotificationChecker = (
 ) => {
   const { user } = useAuth();
   const { addSystemNotification } = useNotification();
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const exactTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fallbackIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const notifiedPrayersRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -65,29 +66,27 @@ export const usePrayerNotificationChecker = (
       const currentMinutes = now.getHours() * 60 + now.getMinutes();
       const today = getLocalDateKey(now);
       const friday = isFridayLocal(now);
-      const checkKey = `${today}`;
 
       prayerOrder.forEach((prayer) => {
-        const timeStr = prayerTimes[prayer as keyof PrayerTimes];
+        const timeStr = prayerTimes[prayer];
         if (!timeStr) return;
 
         const prayerMinutes = timeStringToMinutes(timeStr);
         if (prayerMinutes === null) return;
 
-        // Fire exactly at the displayed start time (the current minute matches
-        // the prayer minute). The 30s interval samples this minute twice, and
-        // the per-day de-dupe guarantees a single Adhan.
+        // Fire live exactly at the prayer's start minute (HH:MM:00 - HH:MM:59)
         if (prayerMinutes === currentMinutes) {
-          const prayerKey = `${checkKey}-${prayer}`;
+          const prayerKey = `${today}-${prayer}`;
 
-          // Only notify once per prayer per day
-          if (!notifiedPrayersRef.current.has(prayerKey)) {
+          if (!notifiedPrayersRef.current.has(prayerKey) && !hasAdhanFiredToday(prayer, now)) {
             const prefs = notificationPrefs[prayer.toLowerCase()];
             if (prefs?.enabled) {
               const copy = getPrayerNotificationCopy(prayer, friday);
-
-              // Add to in-app bell immediately so the panel updates without a refresh.
               const adhanNotificationId = `adhan-${today}-${prayer.toLowerCase()}`;
+
+              markAdhanFiredToday(prayer, now);
+              notifiedPrayersRef.current.add(prayerKey);
+
               addSystemNotification(
                 copy.title,
                 copy.body,
@@ -97,12 +96,9 @@ export const usePrayerNotificationChecker = (
 
               toast(`Time for ${copy.toastLabel}`);
 
-              // Play audio if enabled (only works while the app is open)
               if (prefs.sound) {
                 playAdhanAudio();
               }
-
-              notifiedPrayersRef.current.add(prayerKey);
 
               if (notifiedPrayersRef.current.size > 20) {
                 const arr = Array.from(notifiedPrayersRef.current);
@@ -114,13 +110,75 @@ export const usePrayerNotificationChecker = (
       });
     };
 
-    intervalRef.current = setInterval(checkUpcomingPrayers, 30000);
-    checkUpcomingPrayers();
+    const scheduleExactNextPrayer = () => {
+      if (exactTimeoutRef.current) {
+        clearTimeout(exactTimeoutRef.current);
+        exactTimeoutRef.current = null;
+      }
+
+      const now = new Date();
+      const currentMs = now.getTime();
+      let nearestDelayMs: number | null = null;
+
+      prayerOrder.forEach((prayer) => {
+        const timeStr = prayerTimes[prayer];
+        if (!timeStr) return;
+        const prayerMinutes = timeStringToMinutes(timeStr);
+        if (prayerMinutes === null) return;
+
+        const prefs = notificationPrefs[prayer.toLowerCase()];
+        if (!prefs?.enabled) return;
+
+        const targetDate = new Date(
+          now.getFullYear(),
+          now.getMonth(),
+          now.getDate(),
+          Math.floor(prayerMinutes / 60),
+          prayerMinutes % 60,
+          0,
+          50
+        );
+        const delayMs = targetDate.getTime() - currentMs;
+        if (delayMs > 0 && (nearestDelayMs === null || delayMs < nearestDelayMs)) {
+          nearestDelayMs = delayMs;
+        }
+      });
+
+      if (nearestDelayMs !== null) {
+        // Clamp to 30 minutes max before re-evaluating to handle device sleep/clock drift
+        const clampedDelay = Math.min(nearestDelayMs, 30 * 60 * 1000);
+        exactTimeoutRef.current = setTimeout(() => {
+          checkUpcomingPrayers();
+          scheduleExactNextPrayer();
+        }, clampedDelay);
+      }
+    };
+
+    const runAndReschedule = () => {
+      checkUpcomingPrayers();
+      scheduleExactNextPrayer();
+    };
+
+    runAndReschedule();
+    fallbackIntervalRef.current = setInterval(runAndReschedule, 15000);
+
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        runAndReschedule();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityOrFocus);
+    window.addEventListener('focus', onVisibilityOrFocus);
 
     return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
+      if (exactTimeoutRef.current) {
+        clearTimeout(exactTimeoutRef.current);
       }
+      if (fallbackIntervalRef.current) {
+        clearInterval(fallbackIntervalRef.current);
+      }
+      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
+      window.removeEventListener('focus', onVisibilityOrFocus);
     };
   }, [prayerTimes, user, notificationPrefs, addSystemNotification]);
 };

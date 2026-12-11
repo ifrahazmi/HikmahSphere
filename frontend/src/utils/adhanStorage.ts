@@ -64,3 +64,24 @@ export const readTodayAdhanTimes = (): StoredAdhanTimes | null => {
     return null;
   }
 };
+
+const getFiredStorageKey = (prayer: string, date: Date = new Date()): string =>
+  `hs-adhan-fired-${getLocalDateKey(date)}-${prayer.trim().toLowerCase()}`;
+
+export const hasAdhanFiredToday = (prayer: string, date: Date = new Date()): boolean => {
+  if (typeof window === 'undefined' || !prayer) return false;
+  try {
+    return window.localStorage.getItem(getFiredStorageKey(prayer, date)) === '1';
+  } catch {
+    return false;
+  }
+};
+
+export const markAdhanFiredToday = (prayer: string, date: Date = new Date()): void => {
+  if (typeof window === 'undefined' || !prayer) return;
+  try {
+    window.localStorage.setItem(getFiredStorageKey(prayer, date), '1');
+  } catch {
+    // ignore storage errors
+  }
+};

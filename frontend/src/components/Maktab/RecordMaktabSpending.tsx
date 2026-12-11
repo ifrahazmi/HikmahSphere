@@ -12,6 +12,13 @@ import {
 import { API_URL } from '../../config';
 import toast from 'react-hot-toast';
 import { MAX_UPLOAD_SIZE_BYTES, optimizeImageForUpload, readFileAsDataUrl } from '../../utils/imageUpload';
+import { isValidUpiId, UPI_ID_ERROR_MESSAGE, UPI_ID_PLACEHOLDER } from '../../utils/upiValidation';
+import {
+  getMaktabCategoryBalance,
+  MAKTAB_FUND_CATEGORY_META,
+  type MaktabByCategoryStats,
+  type MaktabFundCategory,
+} from '../../utils/maktabCategories';
 import BankNameField from '../Funds/BankNameField';
 
 type RecipientType = 'Teacher' | 'Student' | 'Supplier' | 'Other';
@@ -41,14 +48,21 @@ const SPENDING_CATEGORIES: SpendingCategory[] = [
 
 interface RecordMaktabSpendingProps {
   currentBalance: number;
+  categoryBalances?: MaktabByCategoryStats;
   onSuccess?: () => void;
   onClose?: () => void;
 }
 
-const RecordMaktabSpending: React.FC<RecordMaktabSpendingProps> = ({ currentBalance, onSuccess, onClose }) => {
+const RecordMaktabSpending: React.FC<RecordMaktabSpendingProps> = ({
+  currentBalance,
+  categoryBalances,
+  onSuccess,
+  onClose,
+}) => {
   const [formData, setFormData] = useState({
     recipientName: '',
     recipientType: 'Teacher' as RecipientType,
+    fundCategory: 'Sadaqah' as MaktabFundCategory,
     category: 'Teacher Salary' as SpendingCategory,
     studentCount: '',
     amount: '',
@@ -145,8 +159,8 @@ const RecordMaktabSpending: React.FC<RecordMaktabSpendingProps> = ({ currentBala
         toast.error('Sender UPI ID is required for UPI Transfer');
         return false;
       }
-      if (!/^\d+@[a-zA-Z]+$/.test(formData.senderUpiId)) {
-        toast.error('UPI ID must be in format: number@bank (e.g., 9876543210@oksbi)');
+      if (!isValidUpiId(formData.senderUpiId)) {
+        toast.error(UPI_ID_ERROR_MESSAGE);
         return false;
       }
       if (!formData.transactionRefId || !/^\d{6,}$/.test(formData.transactionRefId)) {
@@ -172,14 +186,20 @@ const RecordMaktabSpending: React.FC<RecordMaktabSpendingProps> = ({ currentBala
     return true;
   };
 
+  const selectedCategoryBalance = categoryBalances
+    ? getMaktabCategoryBalance(categoryBalances, formData.fundCategory).currentBalance
+    : currentBalance;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!validateForm()) return;
 
     const amount = parseFloat(formData.amount);
-    if (amount > currentBalance) {
-      toast.error(`Insufficient balance. Available: ₹${currentBalance.toLocaleString('en-IN')}, Requested: ₹${amount.toLocaleString('en-IN')}`);
+    if (amount > selectedCategoryBalance) {
+      toast.error(
+        `Insufficient ${formData.fundCategory} balance. Available: ₹${selectedCategoryBalance.toLocaleString('en-IN')}, Requested: ₹${amount.toLocaleString('en-IN')}`
+      );
       return;
     }
 
@@ -190,6 +210,7 @@ const RecordMaktabSpending: React.FC<RecordMaktabSpendingProps> = ({ currentBala
       const formDataToSend = new FormData();
 
       formDataToSend.append('type', 'spending');
+      formDataToSend.append('fundCategory', formData.fundCategory);
       formDataToSend.append('recipientName', formData.recipientName.trim());
       formDataToSend.append('recipientType', formData.recipientType);
       formDataToSend.append('category', formData.category);
@@ -209,7 +230,7 @@ const RecordMaktabSpending: React.FC<RecordMaktabSpendingProps> = ({ currentBala
         formDataToSend.append('bankName', formData.bankName.trim());
       }
       if (formData.paymentMethod === 'UPI Transfer') {
-        formDataToSend.append('senderUpiId', formData.senderUpiId);
+        formDataToSend.append('senderUpiId', formData.senderUpiId.trim());
         formDataToSend.append('transactionRefId', formData.transactionRefId);
       }
       if (formData.paymentMethod === 'Cheque') {
@@ -243,6 +264,7 @@ const RecordMaktabSpending: React.FC<RecordMaktabSpendingProps> = ({ currentBala
         setFormData({
           recipientName: '',
           recipientType: 'Teacher',
+          fundCategory: 'Sadaqah',
           category: 'Teacher Salary',
           studentCount: '',
           amount: '',
@@ -257,6 +279,7 @@ const RecordMaktabSpending: React.FC<RecordMaktabSpendingProps> = ({ currentBala
         setProofFile(null);
         setProofPreview(null);
 
+        window.dispatchEvent(new CustomEvent('funds-data-changed'));
         if (onSuccess) onSuccess();
         if (onClose) onClose();
       } else {
@@ -312,7 +335,43 @@ const RecordMaktabSpending: React.FC<RecordMaktabSpendingProps> = ({ currentBala
               required
             />
             <p className="text-xs text-gray-500 mt-1">
-              Available Maktab balance: ₹{currentBalance.toLocaleString('en-IN')}
+              Total Maktab balance: ₹{currentBalance.toLocaleString('en-IN')}
+            </p>
+          </div>
+
+          {/* Fund Category */}
+          <div>
+            <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5">
+              Fund Source <span className="text-red-500">*</span>
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {MAKTAB_FUND_CATEGORY_META.map((cat) => {
+                const catBal = categoryBalances
+                  ? getMaktabCategoryBalance(categoryBalances, cat.value).currentBalance
+                  : null;
+                return (
+                  <button
+                    key={cat.value}
+                    type="button"
+                    onClick={() => handleInputChange('fundCategory', cat.value)}
+                    className={`flex flex-col items-center justify-center px-2.5 py-2 rounded-xl border-2 text-xs sm:text-sm font-semibold transition-all ${
+                      formData.fundCategory === cat.value
+                        ? 'border-red-500 bg-red-50 text-red-700 shadow-sm'
+                        : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                    }`}
+                  >
+                    <span>{cat.label}</span>
+                    {catBal !== null && (
+                      <span className="text-[10px] font-medium opacity-80">
+                        ₹{catBal.toLocaleString('en-IN')}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-gray-500 mt-1">
+              Available {formData.fundCategory} balance: ₹{selectedCategoryBalance.toLocaleString('en-IN')}
             </p>
           </div>
 
@@ -471,7 +530,7 @@ const RecordMaktabSpending: React.FC<RecordMaktabSpendingProps> = ({ currentBala
                   type="text"
                   value={formData.senderUpiId}
                   onChange={(e) => handleInputChange('senderUpiId', e.target.value)}
-                  placeholder="e.g., 9876543210@oksbi"
+                  placeholder={UPI_ID_PLACEHOLDER}
                   className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500"
                   required
                 />
