@@ -557,109 +557,109 @@ const ZakatManagement: React.FC<ZakatManagementProps> = ({
 
       {/* Stats Cards - Admin Only */}
       {canViewStats && (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          <div className="bg-white p-6 rounded-xl shadow-md border-l-4 border-green-500 hover:shadow-lg transition-shadow">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="text-sm font-medium text-gray-500 flex items-center gap-2">
-                  <ArrowUpIcon className="h-4 w-4 text-green-600" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-5">
+          <div className="bg-white p-4 sm:p-5 rounded-xl shadow-md border-l-4 border-green-500 hover:shadow-lg transition-shadow">
+            <div className="flex justify-between items-center gap-3">
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-medium text-gray-500 flex items-center gap-1.5">
+                  <ArrowUpIcon className="h-4 w-4 text-green-600 shrink-0" />
                   Zakat Collected
                 </p>
-                <p className="text-3xl font-bold text-green-700 mt-2">
+                <p className="text-2xl sm:text-3xl font-bold text-green-700 mt-1.5 truncate">
                   ₹{zakatStats.zakat.collected.toLocaleString('en-IN')}
                 </p>
               </div>
-              <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center">
-                <ArrowUpOnSquareIcon className="h-7 w-7 text-green-600" />
+              <div className="w-11 h-11 sm:w-14 sm:h-14 bg-green-100 rounded-full flex items-center justify-center shrink-0">
+                <ArrowUpOnSquareIcon className="h-5 w-5 sm:h-7 sm:w-7 text-green-600" />
               </div>
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-xl shadow-md border-l-4 border-red-500 hover:shadow-lg transition-shadow">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="text-sm font-medium text-gray-500 flex items-center gap-2">
-                  <ArrowDownIcon className="h-4 w-4 text-red-600" />
+          <div className="bg-white p-4 sm:p-5 rounded-xl shadow-md border-l-4 border-red-500 hover:shadow-lg transition-shadow">
+            <div className="flex justify-between items-center gap-3">
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-medium text-gray-500 flex items-center gap-1.5">
+                  <ArrowDownIcon className="h-4 w-4 text-red-600 shrink-0" />
                   Zakat Spent
                 </p>
-                <p className="text-3xl font-bold text-red-700 mt-2">
+                <p className="text-2xl sm:text-3xl font-bold text-red-700 mt-1.5 truncate">
                   ₹{zakatStats.zakat.spent.toLocaleString('en-IN')}
                 </p>
               </div>
-              <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center">
-                <ArrowDownOnSquareIcon className="h-7 w-7 text-red-600" />
+              <div className="w-11 h-11 sm:w-14 sm:h-14 bg-red-100 rounded-full flex items-center justify-center shrink-0">
+                <ArrowDownOnSquareIcon className="h-5 w-5 sm:h-7 sm:w-7 text-red-600" />
               </div>
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-xl shadow-md border-l-4 border-blue-500 hover:shadow-lg transition-shadow">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="text-sm font-medium text-gray-500 flex items-center gap-2">
-                  <CurrencyRupeeIcon className="h-4 w-4 text-blue-600" />
+          <div className="bg-white p-4 sm:p-5 rounded-xl shadow-md border-l-4 border-blue-500 hover:shadow-lg transition-shadow">
+            <div className="flex justify-between items-center gap-3">
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-medium text-gray-500 flex items-center gap-1.5">
+                  <CurrencyRupeeIcon className="h-4 w-4 text-blue-600 shrink-0" />
                   Zakat Current Balance
                 </p>
-                <p className={`text-3xl font-bold mt-2 ${
+                <p className={`text-2xl sm:text-3xl font-bold mt-1.5 truncate ${
                   zakatStats.zakat.currentBalance >= 0 ? 'text-blue-700' : 'text-red-700'
                 }`}>
                   ₹{zakatStats.zakat.currentBalance.toLocaleString('en-IN')}
                 </p>
               </div>
-              <div className="w-14 h-14 bg-blue-100 rounded-full flex items-center justify-center">
-                <CurrencyRupeeIcon className="h-7 w-7 text-blue-600" />
+              <div className="w-11 h-11 sm:w-14 sm:h-14 bg-blue-100 rounded-full flex items-center justify-center shrink-0">
+                <CurrencyRupeeIcon className="h-5 w-5 sm:h-7 sm:w-7 text-blue-600" />
               </div>
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-xl shadow-md border-l-4 border-emerald-500 hover:shadow-lg transition-shadow">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="text-sm font-medium text-gray-500 flex items-center gap-2">
-                  <ArrowUpIcon className="h-4 w-4 text-emerald-600" />
+          <div className="bg-white p-4 sm:p-5 rounded-xl shadow-md border-l-4 border-emerald-500 hover:shadow-lg transition-shadow">
+            <div className="flex justify-between items-center gap-3">
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-medium text-gray-500 flex items-center gap-1.5">
+                  <ArrowUpIcon className="h-4 w-4 text-emerald-600 shrink-0" />
                   Sadaqah Collected
                 </p>
-                <p className="text-3xl font-bold text-emerald-700 mt-2">
+                <p className="text-2xl sm:text-3xl font-bold text-emerald-700 mt-1.5 truncate">
                   ₹{zakatStats.sadaqah.collected.toLocaleString('en-IN')}
                 </p>
               </div>
-              <div className="w-14 h-14 bg-emerald-100 rounded-full flex items-center justify-center">
-                <ArrowUpOnSquareIcon className="h-7 w-7 text-emerald-600" />
+              <div className="w-11 h-11 sm:w-14 sm:h-14 bg-emerald-100 rounded-full flex items-center justify-center shrink-0">
+                <ArrowUpOnSquareIcon className="h-5 w-5 sm:h-7 sm:w-7 text-emerald-600" />
               </div>
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-xl shadow-md border-l-4 border-orange-500 hover:shadow-lg transition-shadow">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="text-sm font-medium text-gray-500 flex items-center gap-2">
-                  <ArrowDownIcon className="h-4 w-4 text-orange-600" />
+          <div className="bg-white p-4 sm:p-5 rounded-xl shadow-md border-l-4 border-orange-500 hover:shadow-lg transition-shadow">
+            <div className="flex justify-between items-center gap-3">
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-medium text-gray-500 flex items-center gap-1.5">
+                  <ArrowDownIcon className="h-4 w-4 text-orange-600 shrink-0" />
                   Sadaqah Spent
                 </p>
-                <p className="text-3xl font-bold text-orange-700 mt-2">
+                <p className="text-2xl sm:text-3xl font-bold text-orange-700 mt-1.5 truncate">
                   ₹{zakatStats.sadaqah.spent.toLocaleString('en-IN')}
                 </p>
               </div>
-              <div className="w-14 h-14 bg-orange-100 rounded-full flex items-center justify-center">
-                <ArrowDownOnSquareIcon className="h-7 w-7 text-orange-600" />
+              <div className="w-11 h-11 sm:w-14 sm:h-14 bg-orange-100 rounded-full flex items-center justify-center shrink-0">
+                <ArrowDownOnSquareIcon className="h-5 w-5 sm:h-7 sm:w-7 text-orange-600" />
               </div>
             </div>
           </div>
 
-          <div className="bg-white p-6 rounded-xl shadow-md border-l-4 border-cyan-500 hover:shadow-lg transition-shadow">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="text-sm font-medium text-gray-500 flex items-center gap-2">
-                  <CurrencyRupeeIcon className="h-4 w-4 text-cyan-600" />
+          <div className="bg-white p-4 sm:p-5 rounded-xl shadow-md border-l-4 border-cyan-500 hover:shadow-lg transition-shadow">
+            <div className="flex justify-between items-center gap-3">
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-medium text-gray-500 flex items-center gap-1.5">
+                  <CurrencyRupeeIcon className="h-4 w-4 text-cyan-600 shrink-0" />
                   Sadaqah Current Balance
                 </p>
-                <p className={`text-3xl font-bold mt-2 ${
+                <p className={`text-2xl sm:text-3xl font-bold mt-1.5 truncate ${
                   zakatStats.sadaqah.currentBalance >= 0 ? 'text-cyan-700' : 'text-red-700'
                 }`}>
                   ₹{zakatStats.sadaqah.currentBalance.toLocaleString('en-IN')}
                 </p>
               </div>
-              <div className="w-14 h-14 bg-cyan-100 rounded-full flex items-center justify-center">
-                <CurrencyRupeeIcon className="h-7 w-7 text-cyan-600" />
+              <div className="w-11 h-11 sm:w-14 sm:h-14 bg-cyan-100 rounded-full flex items-center justify-center shrink-0">
+                <CurrencyRupeeIcon className="h-5 w-5 sm:h-7 sm:w-7 text-cyan-600" />
               </div>
             </div>
           </div>
@@ -671,53 +671,58 @@ const ZakatManagement: React.FC<ZakatManagementProps> = ({
 
       {/* Action Buttons + Controls */}
       {((isAdmin && showRecordButtons) || showFilters || canExport) && (
-        <div className="flex flex-col sm:flex-row flex-wrap gap-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 min-w-0">
           {isAdmin && showRecordButtons && (
-            <>
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full sm:w-auto">
               <button
+                type="button"
                 onClick={() => setShowCollectionModal(true)}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-lg hover:from-emerald-700 hover:to-teal-700 transition-all font-semibold shadow-sm hover:shadow-md active:scale-95"
+                className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 text-xs sm:text-sm bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl hover:from-emerald-700 hover:to-teal-700 transition-all font-semibold shadow-sm hover:shadow-md active:scale-95"
               >
-                <ArrowUpOnSquareIcon className="h-4 w-4" />
-                <span>Record Collection</span>
+                <ArrowUpOnSquareIcon className="h-4 w-4 shrink-0" />
+                <span className="truncate">Record Collection</span>
               </button>
 
               <button
+                type="button"
                 onClick={() => setShowSpendingModal(true)}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm bg-gradient-to-r from-red-600 to-orange-600 text-white rounded-lg hover:from-red-700 hover:to-orange-700 transition-all font-semibold shadow-sm hover:shadow-md active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 text-xs sm:text-sm bg-gradient-to-r from-red-600 to-orange-600 text-white rounded-xl hover:from-red-700 hover:to-orange-700 transition-all font-semibold shadow-sm hover:shadow-md active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                 disabled={(zakatStats.zakat.currentBalance + zakatStats.sadaqah.currentBalance) <= 0}
               >
-                <ArrowDownOnSquareIcon className="h-4 w-4" />
-                <span>Record Spending</span>
+                <ArrowDownOnSquareIcon className="h-4 w-4 shrink-0" />
+                <span className="truncate">Record Spending</span>
               </button>
-            </>
+            </div>
           )}
 
-          <div className="flex-1" />
+          <div className="hidden sm:block sm:flex-1" />
 
           {/* Filters */}
           {showFilters && (
-            <div className="flex flex-row flex-wrap items-center gap-2">
-              <div className="flex items-center gap-2 bg-white rounded-xl border border-gray-200 p-1 overflow-x-auto">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto min-w-0">
+              <div className="grid grid-cols-3 sm:flex sm:items-center gap-1 bg-white rounded-xl border border-gray-200 p-1 w-full sm:w-auto">
                 <button
+                  type="button"
                   onClick={() => setFilterType('all')}
-                  className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                  className={`px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors text-center whitespace-nowrap ${
                     filterType === 'all' ? 'bg-emerald-100 text-emerald-700' : 'text-gray-600 hover:bg-gray-100'
                   }`}
                 >
                   All Types
                 </button>
                 <button
+                  type="button"
                   onClick={() => setFilterType('collection')}
-                  className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                  className={`px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors text-center whitespace-nowrap ${
                     filterType === 'collection' ? 'bg-green-100 text-green-700' : 'text-gray-600 hover:bg-gray-100'
                   }`}
                 >
                   Collections
                 </button>
                 <button
+                  type="button"
                   onClick={() => setFilterType('spending')}
-                  className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                  className={`px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors text-center whitespace-nowrap ${
                     filterType === 'spending' ? 'bg-red-100 text-red-700' : 'text-gray-600 hover:bg-gray-100'
                   }`}
                 >
@@ -725,26 +730,29 @@ const ZakatManagement: React.FC<ZakatManagementProps> = ({
                 </button>
               </div>
 
-              <div className="flex items-center gap-2 bg-white rounded-xl border border-gray-200 p-1 overflow-x-auto">
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 bg-white rounded-xl border border-gray-200 p-1 w-full sm:w-auto">
                 <button
+                  type="button"
                   onClick={() => setFilterPurpose('all')}
-                  className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                  className={`flex-1 sm:flex-none px-2.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors text-center whitespace-nowrap ${
                     filterPurpose === 'all' ? 'bg-emerald-100 text-emerald-700' : 'text-gray-600 hover:bg-gray-100'
                   }`}
                 >
                   All Purposes ({purposeCounts.all})
                 </button>
                 <button
+                  type="button"
                   onClick={() => setFilterPurpose('Zakat')}
-                  className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                  className={`flex-1 sm:flex-none px-2.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors text-center whitespace-nowrap ${
                     filterPurpose === 'Zakat' ? 'bg-emerald-100 text-emerald-700' : 'text-gray-600 hover:bg-gray-100'
                   }`}
                 >
                   Zakat ({purposeCounts.zakat})
                 </button>
                 <button
+                  type="button"
                   onClick={() => setFilterPurpose('Sadaqah')}
-                  className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                  className={`flex-1 sm:flex-none px-2.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors text-center whitespace-nowrap ${
                     filterPurpose === 'Sadaqah' ? 'bg-cyan-100 text-cyan-700' : 'text-gray-600 hover:bg-gray-100'
                   }`}
                 >
@@ -1002,7 +1010,7 @@ const ZakatManagement: React.FC<ZakatManagementProps> = ({
             </div>
 
             {/* Mobile Card View */}
-            <div className="md:hidden space-y-3">
+            <div className="md:hidden space-y-3 p-3 sm:p-4">
               {filteredTransactions.map((t) => (
                 <div
                   key={t._id}
@@ -1011,40 +1019,42 @@ const ZakatManagement: React.FC<ZakatManagementProps> = ({
                   }`}
                 >
                   {/* Header */}
-                  <div className="flex justify-between items-start mb-3">
-                    <div className="flex items-start gap-3">
+                  <div className="flex justify-between items-start gap-2 mb-3">
+                    <div className="flex items-start gap-2.5 min-w-0">
                       {canDelete && (
                         <input
                           type="checkbox"
                           checked={selectedIds.includes(t._id)}
                           onChange={() => toggleSelected(t._id)}
-                          className="mt-1 h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                          className="mt-1 h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0"
                           aria-label={`Select transaction from ${t.type === 'collection' ? t.donorName : t.recipientName}`}
                         />
                       )}
-                      <div>
-                      <span className={`px-2.5 py-1 inline-flex text-xs font-semibold rounded-full ${
-                        t.type === 'collection'
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-red-100 text-red-800'
-                      }`}>
-                        {t.type === 'collection' ? '💰 Collection' : '💸 Spending'}
-                      </span>
-                      <span className={`ml-2 px-2.5 py-1 inline-flex text-xs font-semibold rounded-full ${
-                        t.purpose === 'Sadaqah' ? 'bg-cyan-100 text-cyan-800' : 'bg-emerald-100 text-emerald-800'
-                      }`}>
-                        {t.purpose || 'Zakat'}
-                      </span>
-                      <p className="text-xs text-gray-500 mt-1">
-                        {new Date(t.paymentDate).toLocaleDateString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric'
-                        })}
-                      </p>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className={`px-2.5 py-0.5 inline-flex text-xs font-semibold rounded-full ${
+                            t.type === 'collection'
+                              ? 'bg-green-100 text-green-800'
+                              : 'bg-red-100 text-red-800'
+                          }`}>
+                            {t.type === 'collection' ? 'Collection' : 'Spending'}
+                          </span>
+                          <span className={`px-2.5 py-0.5 inline-flex text-xs font-semibold rounded-full ${
+                            t.purpose === 'Sadaqah' ? 'bg-cyan-100 text-cyan-800' : 'bg-emerald-100 text-emerald-800'
+                          }`}>
+                            {t.purpose || 'Zakat'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-500 mt-1">
+                          {new Date(t.paymentDate).toLocaleDateString('en-IN', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric'
+                          })}
+                        </p>
                       </div>
                     </div>
-                    <p className={`text-lg font-bold ${
+                    <p className={`text-base sm:text-lg font-bold tabular-nums shrink-0 ${
                       t.type === 'collection' ? 'text-green-600' : 'text-red-600'
                     }`}>
                       {t.type === 'collection' ? '+' : '-'}₹{t.amount.toLocaleString('en-IN')}
@@ -1194,15 +1204,15 @@ const ZakatManagement: React.FC<ZakatManagementProps> = ({
 
       {/* Edit Transaction Modal */}
       {showEditModal && editingTransaction && isAdmin && (
-        <div className="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center p-6 border-b sticky top-0 bg-white">
-              <h3 className="text-xl font-bold text-gray-900">Edit Transaction</h3>
-              <button onClick={() => setShowEditModal(false)} className="text-gray-400 hover:text-gray-600">
+        <div className="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-end sm:items-center justify-center p-0 sm:p-4 z-[70]">
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl max-w-lg w-full shadow-2xl max-h-[92dvh] sm:max-h-[90dvh] flex flex-col overflow-hidden">
+            <div className="flex justify-between items-center p-4 sm:p-6 border-b bg-white shrink-0">
+              <h3 className="text-lg sm:text-xl font-bold text-gray-900">Edit Transaction</h3>
+              <button onClick={() => setShowEditModal(false)} className="text-gray-400 hover:text-gray-600 p-1 rounded-lg hover:bg-gray-100">
                 <XMarkIcon className="w-6 h-6" />
               </button>
             </div>
-            <form onSubmit={handleUpdateTransaction} className="p-6 space-y-4">
+            <form onSubmit={handleUpdateTransaction} className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   {editingTransaction.type === 'collection' ? 'Donor Name' : 'Recipient Name'}
@@ -1432,17 +1442,17 @@ const ZakatManagement: React.FC<ZakatManagementProps> = ({
                 <p className="text-xs text-gray-500 mt-1">JPEG, PNG, or PDF. Max 2MB.</p>
               </div>
 
-              <div className="flex gap-3 pt-4">
+              <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-4 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
                 <button
                   type="button"
                   onClick={() => setShowEditModal(false)}
-                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-medium"
+                  className="w-full sm:flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 px-4 py-2 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-colors font-medium"
+                  className="w-full sm:flex-1 px-4 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-colors font-medium"
                 >
                   Save Changes
                 </button>

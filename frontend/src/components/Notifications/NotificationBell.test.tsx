@@ -116,4 +116,88 @@ describe('NotificationBell', () => {
     fireEvent.click(screen.getByRole('button', { name: /close notification history/i }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  it('shows Clear previous button when older notifications exist and keeps current-day items untouched', async () => {
+    const now = new Date();
+    const todayIso = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 1, 0, 0).toISOString();
+    const yesterdayIso = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0).getTime() - 60_000;
+    const mockClearPrevious = jest.fn().mockResolvedValue(1);
+
+    mockUseNotification.mockReturnValue({
+      notifications: [
+        {
+          id: 'today-1',
+          title: 'Today Fajr',
+          body: 'Prayer time',
+          timestamp: todayIso,
+          read: false,
+          type: 'info',
+        },
+        {
+          id: 'old-1',
+          title: 'Yesterday Isha',
+          body: 'Old prayer notification',
+          timestamp: new Date(yesterdayIso).toISOString(),
+          read: true,
+          type: 'info',
+        },
+      ],
+      unreadCount: 1,
+      markAsRead: jest.fn(),
+      markAllAsRead: jest.fn(),
+      deleteNotification: jest.fn(),
+      clearPreviousNotifications: mockClearPrevious,
+      refreshHistory: jest.fn().mockResolvedValue(undefined),
+    });
+
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <NotificationBell />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /notifications/i }));
+    const clearBtn = screen.getByRole('button', { name: /clear previous notifications/i });
+    expect(clearBtn).toBeInTheDocument();
+
+    fireEvent.click(clearBtn);
+    expect(mockClearPrevious).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /view all history/i }));
+    const dialog = screen.getByRole('dialog', { name: /notification history/i });
+    expect(within(dialog).getByRole('button', { name: /clear previous notifications/i })).toBeInTheDocument();
+  });
+
+  it('hides Clear previous button when all notifications are from the current day', () => {
+    const now = new Date();
+    const todayIso = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 1, 0, 0).toISOString();
+
+    mockUseNotification.mockReturnValue({
+      notifications: [
+        {
+          id: 'today-1',
+          title: 'Today Fajr',
+          body: 'Prayer time',
+          timestamp: todayIso,
+          read: false,
+          type: 'info',
+        },
+      ],
+      unreadCount: 1,
+      markAsRead: jest.fn(),
+      markAllAsRead: jest.fn(),
+      deleteNotification: jest.fn(),
+      clearPreviousNotifications: jest.fn(),
+      refreshHistory: jest.fn().mockResolvedValue(undefined),
+    });
+
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <NotificationBell />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /notifications/i }));
+    expect(screen.queryByRole('button', { name: /clear previous notifications/i })).not.toBeInTheDocument();
+  });
 });

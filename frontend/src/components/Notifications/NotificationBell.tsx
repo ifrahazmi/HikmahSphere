@@ -5,7 +5,11 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useNotification, Notification } from '../../contexts/NotificationContext';
 import { toast } from 'react-hot-toast';
-import { formatNotificationAgeAndTime, groupNotificationsByDate } from '../../utils/notificationTime';
+import {
+  formatNotificationAgeAndTime,
+  groupNotificationsByDate,
+  isPreviousDayNotification,
+} from '../../utils/notificationTime';
 
 const DROPDOWN_NOTIFICATION_LIMIT = 30;
 
@@ -13,6 +17,7 @@ const NotificationBell: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
+  const [isClearingPrevious, setIsClearingPrevious] = useState(false);
   const navigate = useNavigate();
 
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -23,6 +28,7 @@ const NotificationBell: React.FC = () => {
     markAsRead,
     markAllAsRead,
     deleteNotification,
+    clearPreviousNotifications,
     refreshHistory,
   } = useNotification();
 
@@ -77,6 +83,11 @@ const NotificationBell: React.FC = () => {
     [notifications]
   );
 
+  const previousNotificationsCount = useMemo(
+    () => notifications.filter((n) => isPreviousDayNotification(n.timestamp)).length,
+    [notifications]
+  );
+
   const handleToggleDropdown = () => {
     const nextOpen = !isOpen;
     setIsOpen(nextOpen);
@@ -87,6 +98,28 @@ const NotificationBell: React.FC = () => {
 
   const handleMarkAllAsRead = () => {
     markAllAsRead();
+  };
+
+  const handleClearPreviousDays = async () => {
+    if (previousNotificationsCount === 0 || isClearingPrevious) return;
+    setIsClearingPrevious(true);
+    try {
+      const removedCount = typeof clearPreviousNotifications === 'function'
+        ? await clearPreviousNotifications()
+        : 0;
+      const cleared = typeof removedCount === 'number' && removedCount > 0
+        ? removedCount
+        : previousNotificationsCount;
+      toast.success(
+        cleared === 1
+          ? 'Cleared 1 previous notification'
+          : `Cleared ${cleared} previous notifications`
+      );
+    } catch (error) {
+      toast.error('Failed to clear previous notifications');
+    } finally {
+      setIsClearingPrevious(false);
+    }
   };
 
   const handleViewHistory = () => {
@@ -146,8 +179,8 @@ const NotificationBell: React.FC = () => {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-gray-50 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
+        <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 bg-gray-50 px-4 py-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
             {selectedNotification ? (
               <button
                 type="button"
@@ -163,8 +196,8 @@ const NotificationBell: React.FC = () => {
                 <Bell className="w-5 h-5 text-emerald-600" />
               </div>
             )}
-            <div>
-              <h2 className="text-lg font-bold text-gray-800">
+            <div className="min-w-0">
+              <h2 className="text-lg font-bold text-gray-800 truncate">
                 {selectedNotification ? 'Message Details' : 'Notification History'}
               </h2>
               {!selectedNotification && notifications.length > 0 && (
@@ -176,12 +209,25 @@ const NotificationBell: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+            {!selectedNotification && previousNotificationsCount > 0 && (
+              <button
+                type="button"
+                onClick={handleClearPreviousDays}
+                disabled={isClearingPrevious}
+                title="Clear all previous-day notifications (keeps today)"
+                aria-label="Clear previous notifications"
+                className="text-xs text-rose-700 hover:text-rose-900 font-medium flex items-center gap-1 transition-colors px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 whitespace-nowrap disabled:opacity-50"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Clear previous
+              </button>
+            )}
             {!selectedNotification && unreadCount > 0 && (
               <button
                 type="button"
                 onClick={handleMarkAllAsRead}
-                className="text-xs text-emerald-700 hover:text-emerald-900 font-medium flex items-center gap-1 transition-colors px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100"
+                className="text-xs text-emerald-700 hover:text-emerald-900 font-medium flex items-center gap-1 transition-colors px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 whitespace-nowrap"
               >
                 <Check className="w-3.5 h-3.5" />
                 Mark all read
@@ -380,8 +426,8 @@ const NotificationBell: React.FC = () => {
         {isOpen && (
           <div className="fixed inset-x-3 top-20 z-50 overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-2xl ring-1 ring-black ring-opacity-5 transition-all sm:absolute sm:right-0 sm:top-full sm:mt-3 sm:w-96 sm:inset-x-auto sm:rounded-xl">
             {/* Header */}
-            <div className="px-4 py-3 bg-gradient-to-r from-emerald-50 to-teal-50 border-b border-emerald-100 flex justify-between items-center">
-              <div>
+            <div className="px-4 py-3 bg-gradient-to-r from-emerald-50 to-teal-50 border-b border-emerald-100 flex flex-wrap justify-between items-center gap-2">
+              <div className="min-w-0">
                 <h3 className="text-sm font-semibold text-emerald-900 flex items-center gap-2">
                   <Bell className="w-4 h-4" />
                   Notifications
@@ -392,7 +438,23 @@ const NotificationBell: React.FC = () => {
                   </p>
                 )}
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-1.5">
+                {previousNotificationsCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void handleClearPreviousDays();
+                    }}
+                    disabled={isClearingPrevious}
+                    title="Clear all previous-day notifications (keeps today)"
+                    aria-label="Clear previous notifications"
+                    className="text-xs text-rose-600 hover:text-rose-800 font-medium flex items-center gap-1 transition-colors px-2 py-1 rounded hover:bg-rose-50 whitespace-nowrap disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    Clear previous
+                  </button>
+                )}
                 {unreadCount > 0 && (
                   <button
                     type="button"
@@ -400,7 +462,7 @@ const NotificationBell: React.FC = () => {
                       e.stopPropagation();
                       handleMarkAllAsRead();
                     }}
-                    className="text-xs text-emerald-600 hover:text-emerald-800 font-medium flex items-center gap-1 transition-colors px-2 py-1 rounded hover:bg-emerald-100"
+                    className="text-xs text-emerald-600 hover:text-emerald-800 font-medium flex items-center gap-1 transition-colors px-2 py-1 rounded hover:bg-emerald-100 whitespace-nowrap"
                   >
                     <Check className="w-3 h-3" />
                     Mark all read

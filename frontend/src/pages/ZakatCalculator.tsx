@@ -312,7 +312,7 @@ const ZakatCalculator: React.FC = () => {
           'hikmahsphere zakat',
         ]}
       />
-      <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 pt-4 sm:pt-6 relative overflow-hidden">
+      <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 pt-3 sm:pt-6 relative overflow-x-hidden">
       {/* Islamic Pattern Background */}
       <div className="absolute inset-0 opacity-5 pointer-events-none">
         <div className="absolute inset-0" style={{
@@ -321,45 +321,48 @@ const ZakatCalculator: React.FC = () => {
         }}></div>
       </div>
 
-      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="relative max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 pb-20 sm:pb-10 min-w-0">
 
         {/* Header with Tabs for Admin */}
         {isAdmin && (
-          <div className="mb-8">
+          <div className="mb-5 sm:mb-8">
             <div className="bg-white rounded-xl shadow-md p-1.5 sm:p-2">
-              <div className="flex gap-1.5 sm:gap-2">
+              <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                 <button
+                  type="button"
                   onClick={() => setActiveTab('calculator')}
-                  className={`flex-1 min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1.5 sm:px-6 py-2 sm:py-3 rounded-lg text-[11px] sm:text-base font-semibold leading-tight text-center transition-all ${
+                  className={`min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 sm:px-6 py-2.5 sm:py-3 rounded-lg text-xs sm:text-base font-semibold leading-tight text-center transition-all ${
                     activeTab === 'calculator'
                       ? 'bg-emerald-600 text-white shadow-md'
                       : 'text-gray-600 hover:bg-gray-100'
                   }`}
                 >
                   <CalculatorIcon className="h-5 w-5 shrink-0" />
-                  <span>Calculator</span>
+                  <span className="truncate max-w-full">Calculator</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => setActiveTab('management')}
-                  className={`flex-1 min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1.5 sm:px-6 py-2 sm:py-3 rounded-lg text-[11px] sm:text-base font-semibold leading-tight text-center transition-all ${
+                  className={`min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 sm:px-6 py-2.5 sm:py-3 rounded-lg text-xs sm:text-base font-semibold leading-tight text-center transition-all ${
                     activeTab === 'management'
                       ? 'bg-emerald-600 text-white shadow-md'
                       : 'text-gray-600 hover:bg-gray-100'
                   }`}
                 >
                   <BuildingLibraryIcon className="h-5 w-5 shrink-0" />
-                  <span>Zakat Center</span>
+                  <span className="truncate max-w-full">Zakat Center</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => setActiveTab('maktab')}
-                  className={`flex-1 min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1.5 sm:px-6 py-2 sm:py-3 rounded-lg text-[11px] sm:text-base font-semibold leading-tight text-center transition-all ${
+                  className={`min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 sm:px-6 py-2.5 sm:py-3 rounded-lg text-xs sm:text-base font-semibold leading-tight text-center transition-all ${
                     activeTab === 'maktab'
                       ? 'bg-indigo-600 text-white shadow-md'
                       : 'text-gray-600 hover:bg-gray-100'
                   }`}
                 >
                   <AcademicCapIcon className="h-5 w-5 shrink-0" />
-                  <span>Maktab Center</span>
+                  <span className="truncate max-w-full">Maktab Center</span>
                 </button>
               </div>
             </div>
@@ -383,7 +386,7 @@ const ZakatCalculator: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveTab('maktab')}
-                  className="self-start sm:self-auto px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors"
+                  className="w-full sm:w-auto text-center px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors"
                 >
                   Open Maktab Center →
                 </button>
@@ -439,56 +442,56 @@ const ZakatCalculator: React.FC = () => {
           <>
         
         {/* Hero Section */}
-        <div className="text-center mb-12">
+        <div className="text-center mb-8 sm:mb-12">
           {/* Icon Badge */}
-          <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-3xl shadow-2xl mb-6">
-            <BanknotesIcon className="w-10 h-10 text-white" />
+          <div className="inline-flex items-center justify-center w-14 h-14 sm:w-20 sm:h-20 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-2xl sm:rounded-3xl shadow-xl sm:shadow-2xl mb-4 sm:mb-6">
+            <BanknotesIcon className="w-7 h-7 sm:w-10 sm:h-10 text-white" />
           </div>
 
-          <h1 className="text-4xl sm:text-5xl font-bold text-gray-900 mb-4">
+          <h1 className="text-2xl sm:text-4xl lg:text-5xl font-bold text-gray-900 mb-3 sm:mb-4">
             Zakat Calculator
           </h1>
           
-          <p className="text-lg text-gray-600 max-w-3xl mx-auto mb-6">
+          <p className="text-sm sm:text-lg text-gray-600 max-w-3xl mx-auto mb-5 sm:mb-6 px-1">
             Calculate your Zakat obligation according to classical Islamic jurisprudence
           </p>
 
           {/* Feature Badges */}
-          <div className="flex flex-wrap justify-center gap-3 mb-8">
-            <div className="flex items-center gap-2 px-4 py-2 bg-white rounded-full shadow-md">
-              <ShieldCheckIcon className="w-5 h-5 text-emerald-600" />
-              <span className="text-sm font-semibold text-gray-700">Sharī-Compliant</span>
+          <div className="flex flex-wrap justify-center gap-2 sm:gap-3 mb-6 sm:mb-8">
+            <div className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-white rounded-full shadow-md">
+              <ShieldCheckIcon className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 shrink-0" />
+              <span className="text-xs sm:text-sm font-semibold text-gray-700">Sharī-Compliant</span>
             </div>
-            <div className="flex items-center gap-2 px-4 py-2 bg-white rounded-full shadow-md">
-              <SparklesIcon className="w-5 h-5 text-emerald-600" />
-              <span className="text-sm font-semibold text-gray-700">Live Nisab Rates</span>
+            <div className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-white rounded-full shadow-md">
+              <SparklesIcon className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 shrink-0" />
+              <span className="text-xs sm:text-sm font-semibold text-gray-700">Live Nisab Rates</span>
             </div>
-            <div className="flex items-center gap-2 px-4 py-2 bg-white rounded-full shadow-md">
-              <HeartIcon className="w-5 h-5 text-emerald-600" />
-              <span className="text-sm font-semibold text-gray-700">2.5% Zakat Rate</span>
+            <div className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-white rounded-full shadow-md">
+              <HeartIcon className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 shrink-0" />
+              <span className="text-xs sm:text-sm font-semibold text-gray-700">2.5% Zakat Rate</span>
             </div>
           </div>
 
           {/* Quran Verse */}
-          <div className="bg-gradient-to-r from-emerald-50 to-teal-50 rounded-2xl p-6 max-w-3xl mx-auto border-2 border-emerald-200">
-            <p className="text-2xl font-arabic text-emerald-800 mb-3 leading-loose" dir="rtl">
+          <div className="bg-gradient-to-r from-emerald-50 to-teal-50 rounded-2xl p-4 sm:p-6 max-w-3xl mx-auto border-2 border-emerald-200">
+            <p className="text-xl sm:text-2xl font-arabic text-emerald-800 mb-2 sm:mb-3 leading-loose" dir="rtl">
               وَأَقِيمُوا الصَّلَاةَ وَآتُوا الزَّكَاةَ
             </p>
-            <p className="text-gray-700 italic">
+            <p className="text-sm sm:text-base text-gray-700 italic">
               "And establish prayer and give Zakat" — Quran 2:43
             </p>
           </div>
         </div>
 
         {/* Nisab Configuration */}
-        <div className="bg-white rounded-2xl shadow-xl p-6 mb-6 border border-gray-100">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-xl flex items-center justify-center">
-              <CurrencyRupeeIcon className="w-6 h-6 text-white" />
+        <div className="bg-white rounded-2xl shadow-xl p-4 sm:p-6 mb-5 sm:mb-6 border border-gray-100">
+          <div className="flex items-center gap-3 mb-4 sm:mb-6">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-xl flex items-center justify-center">
+              <CurrencyRupeeIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
             </div>
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900">Nisab Configuration</h2>
-              <p className="text-sm text-gray-500">Select your calculation preferences</p>
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-2xl font-bold text-gray-900">Nisab Configuration</h2>
+              <p className="text-xs sm:text-sm text-gray-500">Select your calculation preferences</p>
             </div>
           </div>
 
@@ -614,14 +617,14 @@ const ZakatCalculator: React.FC = () => {
         </div>
 
         {/* Assets Section */}
-        <div className="bg-white rounded-2xl shadow-xl p-6 mb-6 border border-gray-100">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center">
-              <CurrencyRupeeIcon className="w-6 h-6 text-white" />
+        <div className="bg-white rounded-2xl shadow-xl p-4 sm:p-6 mb-5 sm:mb-6 border border-gray-100">
+          <div className="flex items-center gap-3 mb-4 sm:mb-6">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center">
+              <CurrencyRupeeIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
             </div>
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900">Zakatable Assets</h2>
-              <p className="text-sm text-gray-500">Enter current market values or weight</p>
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-2xl font-bold text-gray-900">Zakatable Assets</h2>
+              <p className="text-xs sm:text-sm text-gray-500">Enter current market values or weight</p>
             </div>
           </div>
 
@@ -659,8 +662,8 @@ const ZakatCalculator: React.FC = () => {
 
             {/* Gold - Weight Input */}
             <div className="md:col-span-2 bg-gradient-to-r from-amber-50 to-yellow-50 rounded-xl p-4 border-2 border-amber-200">
-              <div className="flex items-center gap-2 mb-3">
-                <span className="text-lg font-bold text-amber-800">🥇 Gold Weight Calculator</span>
+              <div className="flex flex-wrap items-center gap-2 mb-3">
+                <span className="text-base sm:text-lg font-bold text-amber-800">🥇 Gold Weight Calculator</span>
                 <span className="text-xs text-amber-600 bg-amber-100 px-2 py-1 rounded-full">Auto-syncs with Market Value</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -741,8 +744,8 @@ const ZakatCalculator: React.FC = () => {
 
             {/* Silver - Weight Input */}
             <div className="md:col-span-2 bg-gradient-to-r from-slate-50 to-gray-50 rounded-xl p-4 border-2 border-slate-200">
-              <div className="flex items-center gap-2 mb-3">
-                <span className="text-lg font-bold text-slate-800">🥈 Silver Weight Calculator</span>
+              <div className="flex flex-wrap items-center gap-2 mb-3">
+                <span className="text-base sm:text-lg font-bold text-slate-800">🥈 Silver Weight Calculator</span>
                 <span className="text-xs text-slate-600 bg-slate-100 px-2 py-1 rounded-full">Auto-syncs with Market Value</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -863,14 +866,14 @@ const ZakatCalculator: React.FC = () => {
         </div>
 
         {/* Deductions Section */}
-        <div className="bg-white rounded-2xl shadow-xl p-6 mb-6 border border-gray-100">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-12 h-12 bg-gradient-to-br from-red-500 to-orange-500 rounded-xl flex items-center justify-center">
-              <CreditCardIcon className="w-6 h-6 text-white" />
+        <div className="bg-white rounded-2xl shadow-xl p-4 sm:p-6 mb-5 sm:mb-6 border border-gray-100">
+          <div className="flex items-center gap-3 mb-4 sm:mb-6">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 bg-gradient-to-br from-red-500 to-orange-500 rounded-xl flex items-center justify-center">
+              <CreditCardIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
             </div>
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900">Allowable Deductions</h2>
-              <p className="text-sm text-gray-500">Only immediate debts due this lunar year</p>
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-2xl font-bold text-gray-900">Allowable Deductions</h2>
+              <p className="text-xs sm:text-sm text-gray-500">Only immediate debts due this lunar year</p>
             </div>
           </div>
 
@@ -924,30 +927,30 @@ const ZakatCalculator: React.FC = () => {
         </div>
 
         {/* Hawl Confirmation */}
-        <div className="bg-white rounded-2xl shadow-xl p-6 mb-6 border border-gray-100">
+        <div className="bg-white rounded-2xl shadow-xl p-4 sm:p-6 mb-5 sm:mb-6 border border-gray-100">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center">
-              <AcademicCapIcon className="w-6 h-6 text-white" />
+            <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center">
+              <AcademicCapIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
             </div>
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900">Ḥawl (Lunar Year) Confirmation</h2>
-              <p className="text-sm text-gray-500">Zakat is only due after one lunar year</p>
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-2xl font-bold text-gray-900">Ḥawl (Lunar Year) Confirmation</h2>
+              <p className="text-xs sm:text-sm text-gray-500">Zakat is only due after one lunar year</p>
             </div>
           </div>
 
-          <div className="bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl p-6 border-2 border-purple-200">
-            <label className="flex items-start gap-4 cursor-pointer">
+          <div className="bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl p-4 sm:p-6 border-2 border-purple-200">
+            <label className="flex items-start gap-3 sm:gap-4 cursor-pointer">
               <input
                 type="checkbox"
                 checked={form.hawlConfirmed}
                 onChange={(e) => handleInputChange('hawlConfirmed', e.target.checked)}
-                className="w-6 h-6 mt-1 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
+                className="w-5 h-5 sm:w-6 sm:h-6 mt-0.5 sm:mt-1 shrink-0 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
               />
-              <div>
-                <p className="text-base font-semibold text-gray-900 mb-2">
+              <div className="min-w-0">
+                <p className="text-sm sm:text-base font-semibold text-gray-900 mb-1.5 sm:mb-2">
                   Has your wealth remained above nisab for one complete lunar year (354 days)?
                 </p>
-                <p className="text-sm text-gray-600">
+                <p className="text-xs sm:text-sm text-gray-600">
                   Zakat is only obligatory on wealth that has been held for a full lunar year. 
                   If your wealth dipped below nisab during the year (temporarily), according to the majority 
                   opinion (Ḥanafī), this does not reset the ḥawl.
@@ -958,16 +961,18 @@ const ZakatCalculator: React.FC = () => {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-4 mb-8">
+        <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-6 sm:mb-8">
           <button
+            type="button"
             onClick={calculateZakat}
-            className="flex-1 bg-gradient-to-r from-emerald-500 to-teal-500 text-white py-4 rounded-xl font-bold text-lg hover:from-emerald-600 hover:to-teal-600 transition-all transform hover:scale-105 shadow-lg"
+            className="w-full sm:flex-1 bg-gradient-to-r from-emerald-500 to-teal-500 text-white py-3.5 sm:py-4 px-6 rounded-xl font-bold text-base sm:text-lg hover:from-emerald-600 hover:to-teal-600 transition-all sm:hover:scale-[1.01] active:scale-[0.99] shadow-lg"
           >
             Calculate Zakat
           </button>
           <button
+            type="button"
             onClick={resetForm}
-            className="px-8 py-4 bg-gray-100 text-gray-700 rounded-xl font-semibold hover:bg-gray-200 transition-all"
+            className="w-full sm:w-auto px-8 py-3.5 sm:py-4 bg-gray-100 text-gray-700 rounded-xl font-semibold text-base hover:bg-gray-200 transition-all"
           >
             Reset
           </button>
@@ -975,53 +980,53 @@ const ZakatCalculator: React.FC = () => {
 
         {/* Results Section */}
         {result && (
-          <div className="bg-gradient-to-br from-emerald-500 to-teal-500 rounded-3xl shadow-2xl p-8 text-white mb-8">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center">
-                <CalculatorIcon className="w-8 h-8 text-white" />
+          <div className="bg-gradient-to-br from-emerald-500 to-teal-500 rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-8 text-white mb-6 sm:mb-8">
+            <div className="flex items-center gap-3 mb-5 sm:mb-6">
+              <div className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 bg-white/20 backdrop-blur-sm rounded-xl sm:rounded-2xl flex items-center justify-center">
+                <CalculatorIcon className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
               </div>
-              <div>
-                <h2 className="text-3xl font-bold">Zakat Calculation Result</h2>
-                <p className="text-emerald-100">Transparent breakdown of your calculation</p>
+              <div className="min-w-0">
+                <h2 className="text-xl sm:text-3xl font-bold">Zakat Calculation Result</h2>
+                <p className="text-xs sm:text-base text-emerald-100">Transparent breakdown of your calculation</p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-              <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6">
-                <p className="text-emerald-100 text-sm mb-2">Total Assets</p>
-                <p className="text-3xl font-bold">₹{result.totalAssets.toLocaleString('en-IN')}</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-6 mb-5 sm:mb-8">
+              <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 sm:p-6">
+                <p className="text-emerald-100 text-xs sm:text-sm mb-1.5 sm:mb-2">Total Assets</p>
+                <p className="text-2xl sm:text-3xl font-bold break-words">₹{result.totalAssets.toLocaleString('en-IN')}</p>
               </div>
-              <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6">
-                <p className="text-emerald-100 text-sm mb-2">Total Deductions</p>
-                <p className="text-3xl font-bold">₹{result.totalDeductions.toLocaleString('en-IN')}</p>
+              <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 sm:p-6">
+                <p className="text-emerald-100 text-xs sm:text-sm mb-1.5 sm:mb-2">Total Deductions</p>
+                <p className="text-2xl sm:text-3xl font-bold break-words">₹{result.totalDeductions.toLocaleString('en-IN')}</p>
               </div>
-              <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6">
-                <p className="text-emerald-100 text-sm mb-2">Net Zakatable Wealth</p>
-                <p className="text-3xl font-bold">₹{result.netWealth.toLocaleString('en-IN')}</p>
+              <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 sm:p-6">
+                <p className="text-emerald-100 text-xs sm:text-sm mb-1.5 sm:mb-2">Net Zakatable Wealth</p>
+                <p className="text-2xl sm:text-3xl font-bold break-words">₹{result.netWealth.toLocaleString('en-IN')}</p>
               </div>
-              <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6">
-                <p className="text-emerald-100 text-sm mb-2">Nisab Threshold ({form.metalStandard})</p>
-                <p className="text-3xl font-bold">₹{result.nisabThreshold.toLocaleString('en-IN')}</p>
+              <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 sm:p-6">
+                <p className="text-emerald-100 text-xs sm:text-sm mb-1.5 sm:mb-2">Nisab Threshold ({form.metalStandard})</p>
+                <p className="text-2xl sm:text-3xl font-bold break-words">₹{result.nisabThreshold.toLocaleString('en-IN')}</p>
               </div>
             </div>
 
             {/* Eligibility Status */}
-            <div className={`rounded-2xl p-6 mb-6 ${
+            <div className={`rounded-2xl p-4 sm:p-6 mb-5 sm:mb-6 ${
               result.isEligible && result.hawlMet ? 'bg-green-500' : 'bg-red-500'
             }`}>
-              <div className="flex items-center gap-4">
+              <div className="flex items-start sm:items-center gap-3 sm:gap-4">
                 {result.isEligible && result.hawlMet ? (
-                  <CheckCircleSolidIcon className="w-12 h-12 text-white" />
+                  <CheckCircleSolidIcon className="w-8 h-8 sm:w-12 sm:h-12 text-white shrink-0" />
                 ) : (
-                  <ExclamationCircleIcon className="w-12 h-12 text-white" />
+                  <ExclamationCircleIcon className="w-8 h-8 sm:w-12 sm:h-12 text-white shrink-0" />
                 )}
-                <div className="flex-1">
-                  <p className="text-2xl font-bold mb-1">
+                <div className="flex-1 min-w-0">
+                  <p className="text-lg sm:text-2xl font-bold mb-1">
                     {result.isEligible && result.hawlMet 
                       ? 'Zakat is Obligatory' 
                       : 'Zakat is NOT Obligatory'}
                   </p>
-                  <p className="text-white/90">
+                  <p className="text-xs sm:text-base text-white/90">
                     {!result.isEligible && 'Your wealth is below the nisab threshold.'}
                     {!result.hawlMet && 'You have not confirmed the lunar year (ḥawl) requirement.'}
                   </p>
@@ -1031,24 +1036,24 @@ const ZakatCalculator: React.FC = () => {
 
             {/* Zakat Due */}
             {result.isEligible && result.hawlMet && (
-              <div className="bg-white rounded-2xl p-6 text-center">
-                <p className="text-gray-600 text-sm mb-2">Total Zakat Due (2.5%)</p>
-                <p className="text-3xl sm:text-4xl md:text-5xl font-bold text-emerald-600 mb-4 break-words">
+              <div className="bg-white rounded-2xl p-5 sm:p-6 text-center">
+                <p className="text-gray-600 text-xs sm:text-sm mb-2">Total Zakat Due (2.5%)</p>
+                <p className="text-3xl sm:text-4xl md:text-5xl font-bold text-emerald-600 mb-3 sm:mb-4 break-words">
                   ₹{result.zakatDue.toLocaleString('en-IN')}
                 </p>
-                <p className="text-gray-500 text-sm">
+                <p className="text-gray-500 text-xs sm:text-sm">
                   Must be paid within 30 days
                 </p>
               </div>
             )}
 
             {/* Spiritual Reminder */}
-            <div className="mt-8 bg-white/10 backdrop-blur-sm rounded-2xl p-6 text-center">
-              <HeartIcon className="w-8 h-8 text-white mx-auto mb-3" />
-              <p className="text-lg font-semibold mb-2">
+            <div className="mt-6 sm:mt-8 bg-white/10 backdrop-blur-sm rounded-2xl p-4 sm:p-6 text-center">
+              <HeartIcon className="w-7 h-7 sm:w-8 sm:h-8 text-white mx-auto mb-2 sm:mb-3" />
+              <p className="text-base sm:text-lg font-semibold mb-1.5 sm:mb-2">
                 "Zakāh purifies wealth. Ensure intention (niyyah) is made before payment."
               </p>
-              <p className="text-emerald-100 text-sm">
+              <p className="text-emerald-100 text-xs sm:text-sm">
                 May Allah accept your Zakat and bless your wealth.
               </p>
             </div>

@@ -445,6 +445,48 @@ router.patch('/history/read-all', authMiddleware, async (req: any, res: Response
     }
 });
 
+export const parsePreviousDaysCutoffDate = (rawBefore: unknown, now: Date = new Date()): Date | null => {
+    if (rawBefore === undefined || rawBefore === null || String(rawBefore).trim() === '') {
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+
+    const parsed = new Date(String(rawBefore).trim());
+    if (Number.isNaN(parsed.getTime())) {
+        return null;
+    }
+
+    return new Date(Math.min(parsed.getTime(), now.getTime()));
+};
+
+// Delete all previous-day notifications (strictly before current day cutoff) for current user
+router.delete('/history/previous-days', authMiddleware, async (req: any, res: Response) => {
+    try {
+        const rawBefore = req.query.before ?? req.body?.before;
+        const cutoffDate = parsePreviousDaysCutoffDate(rawBefore);
+
+        if (!cutoffDate) {
+            res.status(400).json({ status: 'error', message: 'Invalid before timestamp' });
+            return;
+        }
+
+        const result = await UserNotification.deleteMany({
+            userId: req.user.userId,
+            createdAt: { $lt: cutoffDate },
+        });
+
+        res.json({
+            status: 'success',
+            data: {
+                deletedCount: result.deletedCount || 0,
+                before: cutoffDate.toISOString(),
+            },
+        });
+    } catch (error: any) {
+        console.error('Error clearing previous-day notifications:', error);
+        res.status(500).json({ status: 'error', message: 'Failed to clear previous notifications' });
+    }
+});
+
 // Delete one notification for current user
 router.delete('/history/:id', authMiddleware, async (req: any, res: Response) => {
     try {
