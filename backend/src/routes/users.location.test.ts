@@ -123,3 +123,4 @@ describe('users location & location-permission routes', () => {
     expect(mockUserDoc.save).toHaveBeenCalled();
   });
 });
+

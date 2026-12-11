@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom';
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import LocationPermissionModal from './LocationPermissionModal';
@@ -58,3 +59,4 @@ describe('LocationPermissionModal', () => {
     expect(screen.getByRole('button', { name: /allow location \/ try again/i })).toBeInTheDocument();
   });
 });
+

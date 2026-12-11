@@ -184,3 +184,4 @@ export const groupNotificationsByDate = <T extends { timestamp: string }>(
 
   return Array.from(groupsMap.values());
 };
+

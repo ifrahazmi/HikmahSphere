@@ -65,3 +65,4 @@ describe('notificationTime utility', () => {
     expect(formatted.displayText).toBe('Unknown time');
   });
 });
+

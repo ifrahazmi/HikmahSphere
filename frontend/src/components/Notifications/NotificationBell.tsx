@@ -286,9 +286,8 @@ const NotificationBell: React.FC = () => {
                         <div
                           key={n.id}
                           onClick={() => openNotificationDetail(n)}
-                          className={`group relative overflow-hidden rounded-xl border bg-white p-4 transition-all duration-200 cursor-pointer active:scale-[0.99] sm:p-5 sm:hover:-translate-y-0.5 sm:hover:shadow-md ${
-                            n.read ? 'border-gray-100' : 'border-emerald-200 shadow-sm ring-1 ring-emerald-50'
-                          }`}
+                          className={`group relative overflow-hidden rounded-xl border bg-white p-4 transition-all duration-200 cursor-pointer active:scale-[0.99] sm:p-5 sm:hover:-translate-y-0.5 sm:hover:shadow-md ${n.read ? 'border-gray-100' : 'border-emerald-200 shadow-sm ring-1 ring-emerald-50'
+                            }`}
                         >
                           {!n.read && <div className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500" />}
 
@@ -437,17 +436,15 @@ const NotificationBell: React.FC = () => {
                             <div
                               key={notification.id}
                               onClick={() => openNotificationDetail(notification)}
-                              className={`group px-4 py-3 hover:bg-gray-50 transition-colors relative cursor-pointer ${
-                                !notification.read ? 'bg-emerald-50/30' : ''
-                              }`}
+                              className={`group px-4 py-3 hover:bg-gray-50 transition-colors relative cursor-pointer ${!notification.read ? 'bg-emerald-50/30' : ''
+                                }`}
                             >
                               <div className="flex justify-between items-start gap-3">
                                 <div className="flex-1 min-w-0">
                                   <div className="flex justify-between items-start gap-2 mb-1">
                                     <h4
-                                      className={`text-sm font-medium truncate ${
-                                        !notification.read ? 'text-emerald-900' : 'text-gray-700'
-                                      }`}
+                                      className={`text-sm font-medium truncate ${!notification.read ? 'text-emerald-900' : 'text-gray-700'
+                                        }`}
                                     >
                                       {notification.title || 'Notification'}
                                     </h4>

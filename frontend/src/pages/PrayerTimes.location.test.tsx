@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom';
 import React from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -30,6 +31,29 @@ jest.mock('react-hot-toast', () => ({
   },
 }));
 
+const MOCK_WEATHER_RESPONSE = {
+  status: 'success',
+  data: {
+    current: {
+      temperature_2m: 26,
+      relative_humidity_2m: 55,
+      apparent_temperature: 27,
+      is_day: 1,
+      weather_code: 0,
+      wind_speed_10m: 6,
+    },
+    hourly: { time: [], temperature_2m: [], weather_code: [] },
+    daily: { temperature_2m_max: [30], temperature_2m_min: [20] },
+  },
+};
+
+const MOCK_FASTING_RESPONSE = {
+  status: 'success',
+  data: {
+    fasting: [{ time: { suhur: '04:50', iftar: '17:55' } }],
+  },
+};
+
 describe('PrayerTimes location permission persistence and re-prompt flow', () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -42,7 +66,6 @@ describe('PrayerTimes location permission persistence and re-prompt flow', () =>
   });
 
   it('does NOT ask location permission on revisit when backend already saved location and permission, even if >= 2 hours passed and browser is prompt', async () => {
-    // Simulate >= 2 hours elapsed since last check
     window.localStorage.setItem(LAST_LOCATION_CHECK_KEY, String(Date.now() - (TWO_HOURS_MS + 5000)));
 
     const mockGetCurrentPosition = jest.fn();
@@ -100,24 +123,16 @@ describe('PrayerTimes location permission persistence and re-prompt flow', () =>
           }),
         } as Response);
       }
+      if (url.includes('/prayers/fasting')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => MOCK_FASTING_RESPONSE,
+        } as Response);
+      }
       if (url.includes('/prayers/weather')) {
         return Promise.resolve({
           ok: true,
-          json: async () => ({
-            status: 'success',
-            data: {
-              current: {
-                temperature_2m: 26,
-                relative_humidity_2m: 55,
-                apparent_temperature: 27,
-                is_day: 1,
-                weather_code: 0,
-                wind_speed_10m: 6,
-              },
-              hourly: { time: [], temperature_2m: [], weather_code: [] },
-              daily: { temperature_2m_max: [30], temperature_2m_min: [20] },
-            },
-          }),
+          json: async () => MOCK_WEATHER_RESPONSE,
         } as Response);
       }
       return Promise.resolve({
@@ -127,15 +142,12 @@ describe('PrayerTimes location permission persistence and re-prompt flow', () =>
     }) as jest.Mock;
 
     render(
-      <MemoryRouter>
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <PrayerTimes />
       </MemoryRouter>
     );
 
-    await waitFor(() => {
-      expect(screen.getByText(/Hyderabad, India/i)).toBeInTheDocument();
-    });
-
+    expect(await screen.findByText(/Hyderabad, India/i)).toBeInTheDocument();
     expect(mockGetCurrentPosition).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -172,24 +184,16 @@ describe('PrayerTimes location permission persistence and re-prompt flow', () =>
           }),
         } as Response);
       }
+      if (url.includes('/prayers/fasting')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => MOCK_FASTING_RESPONSE,
+        } as Response);
+      }
       if (url.includes('/prayers/weather')) {
         return Promise.resolve({
           ok: true,
-          json: async () => ({
-            status: 'success',
-            data: {
-              current: {
-                temperature_2m: 26,
-                relative_humidity_2m: 55,
-                apparent_temperature: 27,
-                is_day: 1,
-                weather_code: 0,
-                wind_speed_10m: 6,
-              },
-              hourly: { time: [], temperature_2m: [], weather_code: [] },
-              daily: { temperature_2m_max: [30], temperature_2m_min: [20] },
-            },
-          }),
+          json: async () => MOCK_WEATHER_RESPONSE,
         } as Response);
       }
       return Promise.resolve({
@@ -200,35 +204,27 @@ describe('PrayerTimes location permission persistence and re-prompt flow', () =>
     global.fetch = fetchMock as jest.Mock;
 
     render(
-      <MemoryRouter>
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <PrayerTimes />
       </MemoryRouter>
     );
 
     // Since permission is already saved as 'denied' in backend, modal must NOT auto-open on revisit
-    await waitFor(() => {
-      expect(screen.getByText('Location permission needed')).toBeInTheDocument();
-    });
+    expect(await screen.findByText('Location permission needed')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     // User clicks "Allow location" -> Allow/Deny popup comes back up
     fireEvent.click(screen.getByRole('button', { name: /^allow location$/i }));
 
-    await waitFor(() => {
-      const modal = screen.getByRole('dialog');
-      expect(modal).toBeInTheDocument();
-      expect(within(modal).getByRole('button', { name: /^allow location$/i })).toBeInTheDocument();
-      expect(within(modal).getByRole('button', { name: /^deny$/i })).toBeInTheDocument();
-    });
+    const modalDialog = await screen.findByRole('dialog');
+    expect(within(modalDialog).getByRole('button', { name: /^allow location$/i })).toBeInTheDocument();
+    expect(within(modalDialog).getByRole('button', { name: /^deny$/i })).toBeInTheDocument();
 
     // Clicking Allow Location attempts geolocation, detects browser block, and shows unblock guidance
-    const modalDialog = screen.getByRole('dialog');
     fireEvent.click(within(modalDialog).getByRole('button', { name: /^allow location$/i }));
 
-    await waitFor(() => {
-      expect(mockGetCurrentPosition).toHaveBeenCalled();
-      expect(screen.getByText('Allow Location in Browser')).toBeInTheDocument();
-    });
+    expect(await screen.findByText('Allow Location in Browser')).toBeInTheDocument();
+    expect(mockGetCurrentPosition).toHaveBeenCalled();
 
     // Clicking Deny closes popup and persists denied state
     fireEvent.click(screen.getByRole('button', { name: /^deny$/i }));
@@ -256,24 +252,16 @@ describe('PrayerTimes location permission persistence and re-prompt flow', () =>
           }),
         } as Response);
       }
+      if (url.includes('/prayers/fasting')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => MOCK_FASTING_RESPONSE,
+        } as Response);
+      }
       if (url.includes('/prayers/weather')) {
         return Promise.resolve({
           ok: true,
-          json: async () => ({
-            status: 'success',
-            data: {
-              current: {
-                temperature_2m: 26,
-                relative_humidity_2m: 55,
-                apparent_temperature: 27,
-                is_day: 1,
-                weather_code: 0,
-                wind_speed_10m: 6,
-              },
-              hourly: { time: [], temperature_2m: [], weather_code: [] },
-              daily: { temperature_2m_max: [30], temperature_2m_min: [20] },
-            },
-          }),
+          json: async () => MOCK_WEATHER_RESPONSE,
         } as Response);
       }
       return Promise.resolve({
@@ -283,14 +271,12 @@ describe('PrayerTimes location permission persistence and re-prompt flow', () =>
     }) as jest.Mock;
 
     render(
-      <MemoryRouter>
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <PrayerTimes />
       </MemoryRouter>
     );
 
-    await waitFor(() => {
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
-      expect(screen.getByText('Allow Location Access')).toBeInTheDocument();
-    });
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Allow Location Access')).toBeInTheDocument();
   });
 });

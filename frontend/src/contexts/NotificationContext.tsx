@@ -4,8 +4,9 @@ import { toast } from 'react-hot-toast';
 import { MessagePayload } from 'firebase/messaging';
 import { API_URL } from '../config';
 import { useAuth } from '../hooks/useAuth';
-import { setupAdhanAudioUnlock } from '../utils/adhanAudio';
+import { playAdhanAudio, setupAdhanAudioUnlock } from '../utils/adhanAudio';
 import { queueAdhanPlayback } from '../utils/adhanPlayback';
+import { hasAdhanFiredToday, markAdhanFiredToday } from '../utils/adhanStorage';
 import { resolveForegroundPushHaptic, resolveOsNotificationVibrate, resolveSystemNotificationHaptic, triggerHaptic } from '../utils/hapticFeedback';
 
 export interface Notification {
@@ -399,15 +400,20 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
       }
 
       if (isAdhanPayload(payload)) {
+        const prayerName = typeof payload.data?.prayer === 'string' ? payload.data.prayer : '';
+        if (prayerName && !hasAdhanFiredToday(prayerName)) {
+          markAdhanFiredToday(prayerName);
+          toast(`Time for ${prayerName}`);
+          playAdhanAudio();
+        }
         return;
       }
 
       // Show Toast (Custom UI)
       toast.custom((t) => (
         <div
-          className={`${
-            t.visible ? 'animate-enter' : 'animate-leave'
-          } max-w-md w-full bg-white shadow-lg rounded-lg pointer-events-auto flex ring-1 ring-black ring-opacity-5 cursor-pointer`}
+          className={`${t.visible ? 'animate-enter' : 'animate-leave'
+            } max-w-md w-full bg-white shadow-lg rounded-lg pointer-events-auto flex ring-1 ring-black ring-opacity-5 cursor-pointer`}
           onClick={() => {
             toast.dismiss(t.id);
           }}
@@ -478,7 +484,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
   }, [addNotification, shouldProcessNotification, syncServerHistory]);
 
   const markAsRead = useCallback(async (id: string) => {
-    setNotifications(prev => 
+    setNotifications(prev =>
       prev.map(n => n.id === id ? { ...n, read: true } : n)
     );
 
@@ -593,11 +599,11 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
   }, [addNotification, shouldProcessNotification]);
 
   return (
-    <NotificationContext.Provider value={{ 
-      notifications, 
-      unreadCount, 
-      markAsRead, 
-      markAllAsRead, 
+    <NotificationContext.Provider value={{
+      notifications,
+      unreadCount,
+      markAsRead,
+      markAllAsRead,
       deleteNotification,
       addSystemNotification,
       refreshHistory: syncServerHistory,

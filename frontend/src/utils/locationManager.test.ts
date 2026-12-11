@@ -1,7 +1,5 @@
 import {
   TWO_HOURS_MS,
-  SAVED_LOCATION_STORAGE_KEY,
-  LAST_LOCATION_CHECK_KEY,
   getStoredUserLocation,
   saveStoredUserLocation,
   clearStoredUserLocation,

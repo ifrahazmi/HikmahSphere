@@ -160,3 +160,4 @@ const LocationPermissionModal: React.FC<LocationPermissionModalProps> = ({
 };
 
 export default LocationPermissionModal;
+

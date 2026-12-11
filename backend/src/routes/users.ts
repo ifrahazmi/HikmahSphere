@@ -26,7 +26,7 @@ router.get('/:id/notification-prefs', authMiddleware, async (req: any, res) => {
     }
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: 'User not found' });
-    
+
     return res.json({ notificationPreferences: user.preferences?.notifications?.prayerAlerts || null });
   } catch (err: any) {
     return res.status(500).json({ message: err.message });
@@ -39,19 +39,19 @@ router.put('/:id/notification-prefs', authMiddleware, async (req: any, res) => {
     if (req.user.userId !== req.params.id && !req.user.role?.includes('admin')) {
       return res.status(403).json({ message: 'Forbidden' });
     }
-    
+
     const { notificationPreferences } = req.body;
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: 'User not found' });
-    
+
     if (!user.preferences) user.preferences = {} as any;
     if (!user.preferences.notifications) user.preferences.notifications = {} as any;
-    
+
     user.preferences.notifications.prayerAlerts = notificationPreferences;
-    
+
     user.markModified('preferences');
     await user.save();
-    
+
     return res.json({ message: 'Updated', notificationPreferences: user.preferences.notifications.prayerAlerts });
   } catch (err: any) {
     return res.status(500).json({ message: err.message });
@@ -90,12 +90,12 @@ router.put('/:id/prayer-push', authMiddleware, async (req: any, res) => {
     };
     const savedTimes = times && typeof times === 'object'
       ? {
-          ...(normalizeHHMM(times.Fajr) ? { Fajr: normalizeHHMM(times.Fajr) } : {}),
-          ...(normalizeHHMM(times.Dhuhr) ? { Dhuhr: normalizeHHMM(times.Dhuhr) } : {}),
-          ...(normalizeHHMM(times.Asr) ? { Asr: normalizeHHMM(times.Asr) } : {}),
-          ...(normalizeHHMM(times.Maghrib) ? { Maghrib: normalizeHHMM(times.Maghrib) } : {}),
-          ...(normalizeHHMM(times.Isha) ? { Isha: normalizeHHMM(times.Isha) } : {}),
-        }
+        ...(normalizeHHMM(times.Fajr) ? { Fajr: normalizeHHMM(times.Fajr) } : {}),
+        ...(normalizeHHMM(times.Dhuhr) ? { Dhuhr: normalizeHHMM(times.Dhuhr) } : {}),
+        ...(normalizeHHMM(times.Asr) ? { Asr: normalizeHHMM(times.Asr) } : {}),
+        ...(normalizeHHMM(times.Maghrib) ? { Maghrib: normalizeHHMM(times.Maghrib) } : {}),
+        ...(normalizeHHMM(times.Isha) ? { Isha: normalizeHHMM(times.Isha) } : {}),
+      }
       : undefined;
 
     user.prayerPush = {
@@ -294,15 +294,15 @@ router.put('/:id/preferences', authMiddleware, async (req: any, res) => {
     if (req.user.userId !== req.params.id && !req.user.role?.includes('admin')) {
       return res.status(403).json({ message: 'Forbidden' });
     }
-    
+
     const { preferences } = req.body;
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: 'User not found' });
-    
+
     user.preferences = { ...user.preferences, ...preferences };
     user.markModified('preferences');
     await user.save();
-    
+
     return res.json({ message: 'Updated', preferences: user.preferences });
   } catch (err: any) {
     return res.status(500).json({ message: err.message });
