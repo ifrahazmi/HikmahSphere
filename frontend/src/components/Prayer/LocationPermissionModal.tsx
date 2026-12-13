@@ -30,7 +30,7 @@ const LocationPermissionModal: React.FC<LocationPermissionModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="location-permission-modal-title"
-      className="fixed inset-0 z-[120] flex items-center justify-center px-4 sm:px-6"
+      className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center p-0 sm:px-6 sm:py-4 overflow-hidden overscroll-contain"
     >
       <div
         className="absolute inset-0 bg-slate-950/55 backdrop-blur-sm"
@@ -38,11 +38,11 @@ const LocationPermissionModal: React.FC<LocationPermissionModalProps> = ({
         aria-hidden="true"
       />
       <div
-        className="relative w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl"
+        className="relative w-full min-w-0 max-w-md max-h-[90dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 px-6 py-5 text-white">
+        <div className="shrink-0 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 px-5 sm:px-6 py-4 sm:py-5 text-white">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3">
               <span className="mt-0.5 rounded-2xl bg-white/15 p-2.5">
@@ -78,7 +78,7 @@ const LocationPermissionModal: React.FC<LocationPermissionModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="space-y-4 px-6 py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain space-y-4 px-5 sm:px-6 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           {isBlockedByBrowser ? (
             <>
               <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-sm text-amber-950">

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import toast from 'react-hot-toast';
+import { useMobileModalViewport } from '../hooks/useMobileModalViewport';
 
 const ForcePasswordChangeModal: React.FC = () => {
   const { passwordChangeRequired, completePasswordChange } = useAuth();
@@ -8,6 +9,7 @@ const ForcePasswordChangeModal: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [saving, setSaving] = useState(false);
+  const modalViewportStyle = useMobileModalViewport(Boolean(passwordChangeRequired));
 
   if (!passwordChangeRequired) {
     return null;
@@ -38,8 +40,16 @@ const ForcePasswordChangeModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="force-password-title">
+    <div
+      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4 overflow-hidden overscroll-contain"
+      style={modalViewportStyle}
+    >
+      <div
+        className="w-full min-w-0 max-w-md max-h-[calc(100%-0.5rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white p-5 sm:p-6 shadow-2xl overflow-y-auto overflow-x-hidden pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="force-password-title"
+      >
         <h2 id="force-password-title" className="text-xl font-bold text-gray-900">
           Set a new password
         </h2>

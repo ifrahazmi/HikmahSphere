@@ -12,6 +12,7 @@ import { PUSH_REGISTER_EVENT } from '../utils/dailyPromptSnooze';
 import { playAdhanFromUserGesture } from '../utils/adhanAudio';
 import toast from 'react-hot-toast';
 import { canVibrate, isHapticEnabled, setHapticEnabled, triggerHaptic } from '../utils/hapticFeedback';
+import { useMobileModalViewport } from '../hooks/useMobileModalViewport';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -27,6 +28,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
   const { hasRole } = useAuth();
   const [saving, setSaving] = useState(false);
   const [hapticsEnabled, setHapticsEnabled] = useState(() => isHapticEnabled());
+  const modalViewportStyle = useMobileModalViewport(isOpen);
   const {
     isSignedIn: isReminderSignedIn,
     enabled: reminderEnabled,
@@ -68,26 +70,30 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm p-0 sm:p-4 overflow-hidden overscroll-contain"
+      style={modalViewportStyle}
+    >
       <div
-        className={`w-full max-w-md rounded-lg bg-white p-6 shadow-2xl dark:bg-gray-900 max-h-[90vh] flex flex-col ${
+        className={`w-full min-w-0 max-w-md rounded-t-2xl sm:rounded-xl bg-white p-4 sm:p-6 shadow-2xl dark:bg-gray-900 max-h-[calc(100%-0.5rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden ${
           isRTL ? 'text-right' : 'text-left'
         }`}
       >
         {/* Header */}
-        <div className="mb-6 flex items-center justify-between shrink-0">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+        <div className="mb-4 sm:mb-6 flex items-center justify-between gap-3 shrink-0">
+          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white truncate">
             {t('header.settings')}
           </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+            className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 shrink-0 p-1 rounded-lg"
           >
             <XMarkIcon className="h-6 w-6" />
           </button>
         </div>
 
-        <div className="space-y-6 overflow-y-auto flex-1 pr-1">
+        <div className="space-y-6 min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pr-1">
           {/* Asr Method Section */}
           <div className="border-b border-gray-200 pb-4 dark:border-gray-700">
             <h3 className="mb-3 font-semibold text-gray-900 dark:text-white">
@@ -131,8 +137,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
               On phone, Adhan plays automatically when the app is open. From background,
               tap the prayer notification, then tap Play Adhan on the prompt.
             </p>
-            <div className="mb-3 flex items-center justify-between rounded-lg bg-gray-50 p-3 dark:bg-gray-800">
-              <div>
+            <div className="mb-3 flex items-center justify-between gap-3 rounded-lg bg-gray-50 p-3 dark:bg-gray-800">
+              <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Haptic feedback</p>
                 <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
                   In-app taps (tasbih, toasts) use the Vibration API. That works on Android when
@@ -165,7 +171,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
             </div>
             <div className="mb-3 rounded-lg bg-gray-50 p-3 dark:bg-gray-800">
               <div className="flex items-center justify-between gap-3">
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Muhasabah daily reminder</p>
                   <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
                     Once per day at your chosen local time, even if today is already logged.
@@ -178,7 +184,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
                       void toggleMuhasabaReminder();
                     }}
                     disabled={isReminderSaving}
-                    className={`px-3 py-1 rounded text-sm font-medium transition disabled:opacity-60 ${
+                    className={`shrink-0 px-3 py-1 rounded text-sm font-medium transition disabled:opacity-60 ${
                       reminderEnabled
                         ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-200'
                         : 'bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-400'
@@ -189,14 +195,14 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
                 ) : null}
               </div>
               {isReminderSignedIn ? (
-                <label className="mt-3 flex items-center justify-between gap-3 text-sm text-gray-700 dark:text-gray-300">
-                  Time
+                <label className="mt-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-sm text-gray-700 dark:text-gray-300">
+                  <span>Time</span>
                   <input
                     type="time"
                     value={reminderTime}
                     disabled={!reminderEnabled || isReminderSaving}
                     onChange={(event) => changeMuhasabaReminderTime(event.target.value)}
-                    className="rounded-md border border-gray-200 bg-white px-2 py-1.5 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
+                    className="min-w-0 max-w-full box-border rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-emerald-400 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
                   />
                 </label>
               ) : (
@@ -310,7 +316,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
         </div>
 
         {/* Footer */}
-        <div className="mt-6 border-t border-gray-200 pt-4 dark:border-gray-700 shrink-0">
+        <div className="mt-4 sm:mt-6 border-t border-gray-200 pt-3 sm:pt-4 pb-[max(0.25rem,env(safe-area-inset-bottom))] dark:border-gray-700 shrink-0">
           <button
             onClick={onClose}
             className="w-full rounded-lg bg-emerald-500 px-4 py-2 font-medium text-white hover:bg-emerald-600 transition"

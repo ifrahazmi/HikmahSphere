@@ -3305,7 +3305,7 @@ const PrayerTimes: React.FC = () => {
               >
                 <div className="flex min-h-full items-center justify-center p-3 sm:p-4">
                   <div
-                    className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white shadow-2xl p-4 sm:p-6 text-left animate-fade-in-down"
+                    className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto overflow-x-hidden rounded-2xl sm:rounded-3xl bg-white shadow-2xl p-4 sm:p-6 text-left animate-fade-in-down"
                     onClick={(event) => event.stopPropagation()}
                   >
                     <div className="mb-4 flex items-center justify-between gap-3">
@@ -4364,7 +4364,7 @@ const PrayerTimes: React.FC = () => {
                     ></div>
 
                     {/* Modal Content */}
-                    <div className="relative bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-md w-full p-4 sm:p-6 md:p-8 z-10 mx-2 sm:mx-0">
+                    <div className="relative bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto overflow-x-hidden p-4 sm:p-6 md:p-8 z-10 mx-2 sm:mx-0">
                       <button
                         onClick={() => setShowRatioModal(false)}
                         className="absolute top-3 right-3 sm:top-4 sm:right-4 text-gray-400 hover:text-gray-600 p-1"
@@ -4596,7 +4596,7 @@ const PrayerTimes: React.FC = () => {
                   ></div>
 
                   {/* Modal Content - Mobile Optimized */}
-                  <div className="relative bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-2xl w-full p-4 sm:p-6 md:p-8 transform transition-all mx-2 sm:mx-0">
+                  <div className="relative bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto overflow-x-hidden p-4 sm:p-6 md:p-8 transform transition-all mx-2 sm:mx-0">
                     {/* Close Button */}
                     <button
                       onClick={() => {

@@ -159,14 +159,14 @@ const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ startupGateClear })
   if (!visible || isStandalone || !canShowForRoute) return null;
 
   return (
-    <div className="fixed inset-0 z-[105] flex items-center justify-center px-4 sm:px-6">
+    <div className="fixed inset-0 z-[105] flex items-end sm:items-center justify-center p-0 sm:px-6 sm:py-4 overflow-hidden overscroll-contain">
       <div className="absolute inset-0 bg-slate-950/55 backdrop-blur-sm" aria-hidden="true" />
       <div
         role="dialog"
         aria-labelledby="install-app-title"
-        className="relative w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl dark:bg-slate-900"
+        className="relative w-full min-w-0 max-w-lg max-h-[90dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl bg-white shadow-2xl dark:bg-slate-900"
       >
-        <div className="bg-gradient-to-r from-slate-800 via-slate-900 to-emerald-900 px-6 py-5 text-white">
+        <div className="shrink-0 bg-gradient-to-r from-slate-800 via-slate-900 to-emerald-900 px-5 sm:px-6 py-4 sm:py-5 text-white">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3">
               <span className="mt-0.5 rounded-2xl bg-white/15 p-2">
@@ -192,7 +192,7 @@ const InstallAppPrompt: React.FC<InstallAppPromptProps> = ({ startupGateClear })
           </div>
         </div>
 
-        <div className="space-y-4 px-6 py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain space-y-4 px-5 sm:px-6 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <p className="text-sm leading-6 text-gray-700 dark:text-slate-200">
             Add HikmahSphere to your Home Screen or desktop so prayer alerts, Muhasabah reminders,
             and Dhikr notifications reach you even when this browser tab is closed. On iPhone,

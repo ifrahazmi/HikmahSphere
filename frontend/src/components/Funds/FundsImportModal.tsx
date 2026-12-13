@@ -13,6 +13,7 @@ import toast from 'react-hot-toast';
 import { API_URL } from '../../config';
 import { isValidUpiId, UPI_ID_ERROR_MESSAGE } from '../../utils/upiValidation';
 import { MAKTAB_FUND_CATEGORIES, type MaktabFundCategory } from '../../utils/maktabCategories';
+import { useMobileModalViewport } from '../../hooks/useMobileModalViewport';
 
 export type ImportDestination = 'zakat' | 'maktab';
 
@@ -117,6 +118,7 @@ const FundsImportModal: React.FC<FundsImportModalProps> = ({ open, onClose, onIm
   const [dragOver, setDragOver] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<PreviewRow | null>(null);
+  const modalViewportStyle = useMobileModalViewport(open);
 
   const resetState = () => {
     setDestination(null);
@@ -267,7 +269,7 @@ const FundsImportModal: React.FC<FundsImportModalProps> = ({ open, onClose, onIm
 
   if (!open) return null;
 
-  const inputClass = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500';
+  const inputClass = 'w-full min-w-0 max-w-full box-border rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500';
 
   const renderEditForm = (draft: PreviewRow) => {
     const types = partyTypesFor(destination || 'zakat', draft.type);
@@ -374,9 +376,9 @@ const FundsImportModal: React.FC<FundsImportModalProps> = ({ open, onClose, onIm
               onChange={(e) => update({ amount: e.target.value === '' ? '' : Number(e.target.value) })}
             />
           </label>
-          <label className="text-xs font-medium text-gray-600">
+          <label className="text-xs font-medium text-gray-600 min-w-0 max-w-full">
             Date
-            <input type="date" className={`${inputClass} mt-1`} value={draft.paymentDate} onChange={(e) => update({ paymentDate: e.target.value })} />
+            <input type="date" className={`${inputClass} mt-1 overflow-hidden`} value={draft.paymentDate} onChange={(e) => update({ paymentDate: e.target.value })} />
           </label>
           <label className="text-xs font-medium text-gray-600">
             Method
@@ -441,17 +443,20 @@ const FundsImportModal: React.FC<FundsImportModalProps> = ({ open, onClose, onIm
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center sm:p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center sm:p-4 overflow-hidden overscroll-contain"
+      style={modalViewportStyle}
+    >
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={handleClose} aria-hidden="true" />
       <div
         role="dialog"
         aria-labelledby="funds-import-title"
-        className="relative flex h-[100dvh] sm:h-auto sm:max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden bg-white shadow-2xl sm:rounded-2xl"
+        className="relative flex h-full sm:h-auto sm:max-h-[90dvh] w-full min-w-0 max-w-5xl flex-col overflow-hidden bg-white shadow-2xl sm:rounded-2xl"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:px-6">
-          <div>
-            <h3 id="funds-import-title" className="text-xl font-bold text-gray-900">Import transactions</h3>
-            <p className="mt-1 text-sm text-gray-500">
+        <div className="flex items-start justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:px-6 shrink-0">
+          <div className="min-w-0">
+            <h3 id="funds-import-title" className="text-lg sm:text-xl font-bold text-gray-900">Import transactions</h3>
+            <p className="mt-1 text-xs sm:text-sm text-gray-500 break-words">
               {step === 'choose'
                 ? 'Choose the fund type, then upload a CSV or JSON file. Nothing is saved until you confirm.'
                 : `${fileName} · ${destinationLabel}`}
@@ -460,14 +465,14 @@ const FundsImportModal: React.FC<FundsImportModalProps> = ({ open, onClose, onIm
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+            className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700 shrink-0"
             aria-label="Close import"
           >
             <XMarkIcon className="h-6 w-6" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 space-y-4">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-4 sm:px-6 space-y-4">
           {step === 'choose' && (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -657,7 +662,7 @@ const FundsImportModal: React.FC<FundsImportModalProps> = ({ open, onClose, onIm
           )}
         </div>
 
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-gray-100 bg-white px-4 py-3 sm:px-6">
+        <div className="shrink-0 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-gray-100 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
           <button
             type="button"
             onClick={() => {

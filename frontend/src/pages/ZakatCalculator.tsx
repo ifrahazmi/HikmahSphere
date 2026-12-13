@@ -510,16 +510,16 @@ const ZakatCalculator: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 min-w-0">
             {/* Metal Standard */}
-            <div>
+            <div className="min-w-0">
               <label className="block text-sm font-semibold text-gray-700 mb-2">
                 Metal Standard
               </label>
               <select
                 value={form.metalStandard}
                 onChange={(e) => handleInputChange('metalStandard', e.target.value)}
-                className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                className="w-full min-w-0 max-w-full box-border px-3 sm:px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
               >
                 <option value="gold">🥇 Gold Standard</option>
                 <option value="silver">🥈 Silver Standard</option>
@@ -527,14 +527,14 @@ const ZakatCalculator: React.FC = () => {
             </div>
 
             {/* Calculation Standard */}
-            <div>
+            <div className="min-w-0">
               <label className="block text-sm font-semibold text-gray-700 mb-2">
                 Calculation Standard
               </label>
               <select
                 value={form.calculationStandard}
                 onChange={(e) => handleInputChange('calculationStandard', e.target.value)}
-                className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                className="w-full min-w-0 max-w-full box-border px-3 sm:px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
               >
                 <option value="classical">Classical (87.48g Gold / 612.36g Silver)</option>
                 <option value="common">Common (85g Gold / 595g Silver)</option>
@@ -542,14 +542,14 @@ const ZakatCalculator: React.FC = () => {
             </div>
 
             {/* Currency */}
-            <div>
+            <div className="min-w-0">
               <label className="block text-sm font-semibold text-gray-700 mb-2">
                 Currency
               </label>
               <select
                 value={form.currency}
                 onChange={(e) => handleInputChange('currency', e.target.value)}
-                className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                className="w-full min-w-0 max-w-full box-border px-3 sm:px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
               >
                 <option value="inr">🇮🇳 INR (Indian Rupee)</option>
                 <option value="usd">🇺🇸 USD (US Dollar)</option>

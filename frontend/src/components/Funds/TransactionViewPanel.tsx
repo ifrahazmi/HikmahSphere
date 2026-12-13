@@ -1,5 +1,6 @@
 import React from 'react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
+import { useMobileModalViewport } from '../../hooks/useMobileModalViewport';
 
 type TransactionViewPanelProps = {
   title?: string;
@@ -58,47 +59,52 @@ export const TransactionViewPanel: React.FC<TransactionViewPanelProps> = ({
   title = 'Transaction Details',
   onClose,
   children,
-}) => (
-  <div
-    className="fixed inset-0 z-[70] flex items-end justify-center overflow-hidden bg-slate-900/50 p-0 sm:items-center sm:p-4"
-    onClick={onClose}
-  >
+}) => {
+  const modalViewportStyle = useMobileModalViewport(true);
+
+  return (
     <div
-      className="flex w-full min-w-0 max-w-xl max-h-[94dvh] flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:my-4 sm:rounded-2xl"
-      onClick={(event) => event.stopPropagation()}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="transaction-view-title"
+      className="fixed inset-0 z-[70] flex items-end justify-center overflow-hidden overscroll-contain bg-slate-900/50 p-0 sm:items-center sm:p-4"
+      style={modalViewportStyle}
+      onClick={onClose}
     >
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-5">
-        <h3 id="transaction-view-title" className="min-w-0 truncate text-lg font-bold text-slate-900 sm:text-xl">
-          {title}
-        </h3>
-        <button
-          type="button"
-          onClick={onClose}
-          className="shrink-0 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-          aria-label="Close transaction details"
-        >
-          <XMarkIcon className="h-6 w-6" />
-        </button>
-      </div>
+      <div
+        className="flex w-full min-w-0 max-w-xl max-h-[calc(100%-0.5rem)] sm:max-h-[92dvh] flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:my-4 sm:rounded-2xl"
+        onClick={(event) => event.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="transaction-view-title"
+      >
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-5">
+          <h3 id="transaction-view-title" className="min-w-0 truncate text-lg font-bold text-slate-900 sm:text-xl">
+            {title}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="shrink-0 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            aria-label="Close transaction details"
+          >
+            <XMarkIcon className="h-6 w-6" />
+          </button>
+        </div>
 
-      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 sm:px-5">
-        {children}
-      </div>
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-4 sm:px-5">
+          {children}
+        </div>
 
-      <div className="shrink-0 border-t border-slate-100 bg-slate-50 px-4 py-3 sm:rounded-b-2xl sm:px-5">
-        <button
-          type="button"
-          onClick={onClose}
-          className="w-full rounded-xl bg-slate-200 px-4 py-2.5 font-medium text-slate-700 transition-colors hover:bg-slate-300"
-        >
-          Close
-        </button>
+        <div className="shrink-0 border-t border-slate-100 bg-slate-50 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:rounded-b-2xl sm:px-5">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full rounded-xl bg-slate-200 px-4 py-2.5 font-medium text-slate-700 transition-colors hover:bg-slate-300"
+          >
+            Close
+          </button>
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 export default TransactionViewPanel;

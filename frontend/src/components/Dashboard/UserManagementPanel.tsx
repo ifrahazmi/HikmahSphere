@@ -19,6 +19,7 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import { API_URL } from '../../config';
+import { useMobileModalViewport } from '../../hooks/useMobileModalViewport';
 import { DashboardUser, ProfileAuditEntry, UserFilters, UserPushFilter, UserRoleFilter, UserStatusFilter } from './types';
 import {
   filterDashboardUsers,
@@ -169,6 +170,10 @@ const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
     const token = localStorage.getItem('token');
     return token ? { Authorization: `Bearer ${token}` } : {};
   };
+
+  const userModalViewportStyle = useMobileModalViewport(
+    Boolean(createUserOpen || resetUser || confirmAction || selectedUser)
+  );
 
   const isSelf = (user: DashboardUser) => user._id === currentUserId;
 
@@ -528,64 +533,69 @@ const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
       </div>
 
       {createUserOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4 overflow-hidden overscroll-contain"
+          style={userModalViewportStyle}
+          onClick={() => onCreateUserOpenChange(false)}
+        >
           <form
             onSubmit={handleCreateUser}
-            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl dark:bg-gray-900 sm:p-6"
+            onClick={(event) => event.stopPropagation()}
+            className="max-h-[calc(100%-0.5rem)] sm:max-h-[90dvh] w-full min-w-0 max-w-md flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl dark:bg-gray-900"
           >
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Create user</h3>
-              <button type="button" onClick={() => onCreateUserOpenChange(false)} className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800">
+            <div className="shrink-0 flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-3.5 sm:px-6 sm:py-4 dark:border-gray-800">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white truncate">Create user</h3>
+              <button type="button" onClick={() => onCreateUserOpenChange(false)} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 shrink-0">
                 <XMarkIcon className="h-5 w-5" />
               </button>
             </div>
-            <div className="space-y-3">
+            <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 sm:p-6 space-y-3">
               <input
                 value={newUser.firstName}
                 onChange={(event) => setNewUser((current) => ({ ...current, firstName: event.target.value }))}
                 placeholder="First name"
-                className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                className="w-full min-w-0 max-w-full box-border rounded-xl border border-gray-200 px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
               />
               <input
                 value={newUser.lastName}
                 onChange={(event) => setNewUser((current) => ({ ...current, lastName: event.target.value }))}
                 placeholder="Last name"
-                className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                className="w-full min-w-0 max-w-full box-border rounded-xl border border-gray-200 px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
               />
               <input
                 value={newUser.username}
                 onChange={(event) => setNewUser((current) => ({ ...current, username: event.target.value }))}
                 placeholder="Username"
-                className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                className="w-full min-w-0 max-w-full box-border rounded-xl border border-gray-200 px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
               />
               <input
                 type="email"
                 value={newUser.email}
                 onChange={(event) => setNewUser((current) => ({ ...current, email: event.target.value }))}
                 placeholder="Email"
-                className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                className="w-full min-w-0 max-w-full box-border rounded-xl border border-gray-200 px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
               />
               <input
                 type="password"
                 value={newUser.password}
                 onChange={(event) => setNewUser((current) => ({ ...current, password: event.target.value }))}
                 placeholder="Password (min 6 characters)"
-                className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                className="w-full min-w-0 max-w-full box-border rounded-xl border border-gray-200 px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
               />
               <select
                 value={newUser.role}
                 onChange={(event) => setNewUser((current) => ({ ...current, role: event.target.value as typeof newUser.role }))}
-                className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                className="w-full min-w-0 max-w-full box-border rounded-xl border border-gray-200 px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
               >
                 <option value="user">User</option>
                 <option value="manager">Manager</option>
               </select>
             </div>
-            <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => onCreateUserOpenChange(false)} className="rounded-xl px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 dark:text-gray-300">
+            <div className="shrink-0 flex justify-end gap-2 border-t border-gray-100 bg-gray-50 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-gray-800 dark:bg-gray-900 sm:px-6">
+              <button type="button" onClick={() => onCreateUserOpenChange(false)} className="flex-1 sm:flex-none rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
                 Cancel
               </button>
-              <button type="submit" disabled={creatingUser} className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60">
+              <button type="submit" disabled={creatingUser} className="flex-1 sm:flex-none rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60">
                 {creatingUser ? 'Creating...' : 'Create'}
               </button>
             </div>
@@ -594,13 +604,22 @@ const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
       )}
 
       {resetUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4 overflow-hidden overscroll-contain"
+          style={userModalViewportStyle}
+          onClick={() => {
+            setResetUser(null);
+            setResetPassword('');
+            setResetPasswordConfirm('');
+          }}
+        >
           <form
             onSubmit={handleResetPassword}
-            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl dark:bg-gray-900 sm:p-6"
+            onClick={(event) => event.stopPropagation()}
+            className="max-h-[calc(100%-0.5rem)] sm:max-h-[90dvh] w-full min-w-0 max-w-md flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl dark:bg-gray-900"
           >
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Reset password</h3>
+            <div className="shrink-0 flex items-center justify-between gap-3 border-b border-gray-100 px-4 py-3.5 sm:px-6 sm:py-4 dark:border-gray-800">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white truncate">Reset password</h3>
               <button
                 type="button"
                 onClick={() => {
@@ -608,31 +627,33 @@ const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
                   setResetPassword('');
                   setResetPasswordConfirm('');
                 }}
-                className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
+                className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 shrink-0"
               >
                 <XMarkIcon className="h-5 w-5" />
               </button>
             </div>
-            <p className="mb-4 text-sm text-gray-500">
-              Set a temporary password for <span className="font-medium text-gray-900 dark:text-white">{resetUser.username}</span>. They will be asked to change it on next login.
-            </p>
-            <div className="space-y-3">
-              <input
-                type="password"
-                value={resetPassword}
-                onChange={(event) => setResetPassword(event.target.value)}
-                placeholder="Temporary password"
-                className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-              />
-              <input
-                type="password"
-                value={resetPasswordConfirm}
-                onChange={(event) => setResetPasswordConfirm(event.target.value)}
-                placeholder="Confirm password"
-                className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
-              />
+            <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 sm:p-6">
+              <p className="mb-4 text-sm text-gray-500">
+                Set a temporary password for <span className="font-medium text-gray-900 dark:text-white break-all">{resetUser.username}</span>. They will be asked to change it on next login.
+              </p>
+              <div className="space-y-3">
+                <input
+                  type="password"
+                  value={resetPassword}
+                  onChange={(event) => setResetPassword(event.target.value)}
+                  placeholder="Temporary password"
+                  className="w-full min-w-0 max-w-full box-border rounded-xl border border-gray-200 px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                />
+                <input
+                  type="password"
+                  value={resetPasswordConfirm}
+                  onChange={(event) => setResetPasswordConfirm(event.target.value)}
+                  placeholder="Confirm password"
+                  className="w-full min-w-0 max-w-full box-border rounded-xl border border-gray-200 px-3 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                />
+              </div>
             </div>
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="shrink-0 flex justify-end gap-2 border-t border-gray-100 bg-gray-50 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-gray-800 dark:bg-gray-900 sm:px-6">
               <button
                 type="button"
                 onClick={() => {
@@ -640,11 +661,11 @@ const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
                   setResetPassword('');
                   setResetPasswordConfirm('');
                 }}
-                className="rounded-xl px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 dark:text-gray-300"
+                className="flex-1 sm:flex-none rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
               >
                 Cancel
               </button>
-              <button type="submit" disabled={resettingPassword} className="rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60">
+              <button type="submit" disabled={resettingPassword} className="flex-1 sm:flex-none rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-60">
                 {resettingPassword ? 'Saving...' : 'Set password'}
               </button>
             </div>
@@ -653,9 +674,12 @@ const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
       )}
 
       {confirmAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl dark:bg-gray-900">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-4 overflow-hidden overscroll-contain"
+          style={userModalViewportStyle}
+        >
+          <div className="w-full min-w-0 max-w-sm max-h-[calc(100%-1rem)] sm:max-h-[90dvh] overflow-y-auto overflow-x-hidden rounded-2xl bg-white p-5 sm:p-6 shadow-2xl dark:bg-gray-900">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white break-words">
               {confirmAction.type === 'delete'
                 ? `Delete ${confirmAction.user.username}?`
                 : confirmAction.type === 'block'
@@ -673,7 +697,7 @@ const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmAction(null)}
-                className="rounded-xl px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 dark:text-gray-300"
+                className="flex-1 sm:flex-none rounded-xl border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300"
               >
                 Cancel
               </button>
@@ -685,7 +709,7 @@ const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
                     ? handleDeleteUser(confirmAction.user)
                     : handleToggleBlock(confirmAction.user)
                 )}
-                className={`rounded-xl px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${
+                className={`flex-1 sm:flex-none rounded-xl px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${
                   confirmAction.type === 'delete' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-amber-600 hover:bg-amber-700'
                 }`}
               >
@@ -698,27 +722,28 @@ const UserManagementPanel: React.FC<UserManagementPanelProps> = ({
 
       {selectedUser && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4 overflow-hidden overscroll-contain"
+          style={userModalViewportStyle}
           onClick={() => setSelectedUser(null)}
         >
           <div
-            className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-gray-900"
+            className="flex max-h-[calc(100%-0.5rem)] sm:max-h-[90dvh] w-full min-w-0 max-w-3xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl dark:bg-gray-900"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-start justify-between border-b border-gray-100 px-6 py-4 dark:border-gray-800">
-              <div>
-                <h3 className="text-xl font-semibold text-gray-900 dark:text-white">{selectedUser.username}</h3>
-                <p className="text-sm text-gray-500">{selectedUser.email}</p>
+            <div className="shrink-0 flex items-start justify-between gap-3 border-b border-gray-100 px-4 py-3.5 sm:px-6 sm:py-4 dark:border-gray-800">
+              <div className="min-w-0 flex-1">
+                <h3 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white truncate">{selectedUser.username}</h3>
+                <p className="text-xs sm:text-sm text-gray-500 break-all">{selectedUser.email}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedUser(null)}
-                className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
+                className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 shrink-0"
               >
                 <XMarkIcon className="h-6 w-6" />
               </button>
             </div>
-            <div className="space-y-4 overflow-y-auto p-6">
+            <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden overscroll-contain p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
               {profileLoading && <p className="text-sm text-gray-500">Refreshing profile details...</p>}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="rounded-xl bg-gray-50 p-3 dark:bg-gray-800">

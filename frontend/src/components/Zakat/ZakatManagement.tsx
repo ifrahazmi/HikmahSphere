@@ -26,6 +26,7 @@ import {
   TransactionViewPanel,
 } from '../Funds/TransactionViewPanel';
 import BankNameField from '../Funds/BankNameField';
+import { useMobileModalViewport } from '../../hooks/useMobileModalViewport';
 
 
 interface ZakatTransaction {
@@ -110,6 +111,7 @@ const ZakatManagement: React.FC<ZakatManagementProps> = ({
   const [showSpendingModal, setShowSpendingModal] = useState(false);
   const [editProofFile, setEditProofFile] = useState<File | null>(null);
   const [editProofPreview, setEditProofPreview] = useState<string | null>(null);
+  const editModalViewportStyle = useMobileModalViewport(Boolean(showEditModal && editingTransaction && isAdmin));
 
   // Filter state
   const [filterType, setFilterType] = useState<'all' | 'collection' | 'spending'>('all');
@@ -1204,22 +1206,34 @@ const ZakatManagement: React.FC<ZakatManagementProps> = ({
 
       {/* Edit Transaction Modal */}
       {showEditModal && editingTransaction && isAdmin && (
-        <div className="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-end sm:items-center justify-center p-0 sm:p-4 z-[70]">
-          <div className="bg-white rounded-t-2xl sm:rounded-2xl max-w-lg w-full shadow-2xl max-h-[92dvh] sm:max-h-[90dvh] flex flex-col overflow-hidden">
-            <div className="flex justify-between items-center p-4 sm:p-6 border-b bg-white shrink-0">
-              <h3 className="text-lg sm:text-xl font-bold text-gray-900">Edit Transaction</h3>
-              <button onClick={() => setShowEditModal(false)} className="text-gray-400 hover:text-gray-600 p-1 rounded-lg hover:bg-gray-100">
+        <div
+          className="fixed inset-0 bg-gray-900/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4 z-[70] overflow-hidden overscroll-contain"
+          style={editModalViewportStyle}
+          onClick={() => setShowEditModal(false)}
+        >
+          <div
+            className="bg-white rounded-t-2xl sm:rounded-2xl max-w-lg w-full min-w-0 shadow-2xl max-h-[calc(100%-0.5rem)] sm:max-h-[88dvh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center p-4 sm:px-6 sm:py-4 border-b bg-white shrink-0">
+              <h3 className="text-lg sm:text-xl font-bold text-gray-900 truncate">Edit Transaction</h3>
+              <button
+                type="button"
+                onClick={() => setShowEditModal(false)}
+                className="text-gray-400 hover:text-gray-600 p-1.5 rounded-lg hover:bg-gray-100 shrink-0"
+              >
                 <XMarkIcon className="w-6 h-6" />
               </button>
             </div>
-            <form onSubmit={handleUpdateTransaction} className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+            <form onSubmit={handleUpdateTransaction} className="flex flex-col flex-1 min-h-0 min-w-0 overflow-hidden">
+              <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 sm:p-6 space-y-4">
+              <div className="min-w-0">
+                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
                   {editingTransaction.type === 'collection' ? 'Donor Name' : 'Recipient Name'}
                 </label>
                 <input
                   type="text"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                  className="w-full min-w-0 max-w-full box-border px-3 sm:px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm sm:text-base"
                   value={editingTransaction.type === 'collection' 
                     ? (editingTransaction.donorName || '') 
                     : (editingTransaction.recipientName || '')}
@@ -1230,31 +1244,31 @@ const ZakatManagement: React.FC<ZakatManagementProps> = ({
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Amount</label>
+              <div className="min-w-0">
+                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Amount</label>
                 <input
                   type="number"
                   step="0.01"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                  className="w-full min-w-0 max-w-full box-border px-3 sm:px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm sm:text-base"
                   value={editingTransaction.amount}
                   onChange={e => setEditingTransaction({...editingTransaction, amount: parseFloat(e.target.value) || 0})}
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Payment Date</label>
+              <div className="min-w-0 max-w-full">
+                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Payment Date</label>
                 <input
                   type="date"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                  className="w-full min-w-0 max-w-full box-border overflow-hidden px-3 sm:px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm sm:text-base"
                   value={new Date(editingTransaction.paymentDate).toISOString().split('T')[0]}
                   onChange={e => setEditingTransaction({...editingTransaction, paymentDate: e.target.value})}
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Payment Method</label>
+              <div className="min-w-0">
+                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Payment Method</label>
                 <select
-                  className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                  className="w-full min-w-0 max-w-full box-border px-3 sm:px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm sm:text-base"
                   value={editingTransaction.paymentMethod}
                   onChange={e => setEditingTransaction({...editingTransaction, paymentMethod: e.target.value})}
                 >
@@ -1266,10 +1280,10 @@ const ZakatManagement: React.FC<ZakatManagementProps> = ({
                 </select>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Purpose</label>
+              <div className="min-w-0">
+                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Purpose</label>
                 <select
-                  className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                  className="w-full min-w-0 max-w-full box-border px-3 sm:px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm sm:text-base"
                   value={editingTransaction.purpose || 'Zakat'}
                   onChange={e => setEditingTransaction({ ...editingTransaction, purpose: e.target.value as 'Zakat' | 'Sadaqah' })}
                 >
@@ -1291,12 +1305,12 @@ const ZakatManagement: React.FC<ZakatManagementProps> = ({
               )}
 
               {editingTransaction.paymentMethod === 'UPI Transfer' && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Sender UPI ID</label>
+                <div className="min-w-0">
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Sender UPI ID</label>
                   <input
                     type="text"
                     placeholder={UPI_ID_PLACEHOLDER}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    className="w-full min-w-0 max-w-full box-border px-3 sm:px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm sm:text-base"
                     value={editingTransaction.senderUpiId || ''}
                     onChange={e => setEditingTransaction({...editingTransaction, senderUpiId: e.target.value})}
                   />
@@ -1304,11 +1318,11 @@ const ZakatManagement: React.FC<ZakatManagementProps> = ({
               )}
 
               {editingTransaction.paymentMethod === 'Cheque' && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Cheque Number</label>
+                <div className="min-w-0">
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Cheque Number</label>
                   <input
                     type="text"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    className="w-full min-w-0 max-w-full box-border px-3 sm:px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm sm:text-base"
                     value={editingTransaction.chequeNumber || ''}
                     onChange={e => setEditingTransaction({...editingTransaction, chequeNumber: e.target.value})}
                   />
@@ -1316,12 +1330,12 @@ const ZakatManagement: React.FC<ZakatManagementProps> = ({
               )}
 
               {(editingTransaction.paymentMethod === 'UPI Transfer' || editingTransaction.paymentMethod === 'QR Scanner') && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Transaction Ref ID (Min 6 Digits)</label>
+                <div className="min-w-0">
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Transaction Ref ID (Min 6 Digits)</label>
                   <input
                     type="text"
                     pattern="\d{6,}"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 font-mono"
+                    className="w-full min-w-0 max-w-full box-border px-3 sm:px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 font-mono text-sm sm:text-base"
                     value={editingTransaction.transactionRefId || ''}
                     onChange={e => setEditingTransaction({
                       ...editingTransaction,
@@ -1331,11 +1345,11 @@ const ZakatManagement: React.FC<ZakatManagementProps> = ({
                 </div>
               )}
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+              <div className="min-w-0">
+                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Notes</label>
                 <textarea
                   rows={3}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 resize-none"
+                  className="w-full min-w-0 max-w-full box-border px-3 sm:px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 resize-none text-sm sm:text-base"
                   value={editingTransaction.notes || ''}
                   onChange={e => setEditingTransaction({...editingTransaction, notes: e.target.value})}
                 />
@@ -1441,18 +1455,19 @@ const ZakatManagement: React.FC<ZakatManagementProps> = ({
                 </label>
                 <p className="text-xs text-gray-500 mt-1">JPEG, PNG, or PDF. Max 2MB.</p>
               </div>
+              </div>
 
-              <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-4 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+              <div className="shrink-0 border-t border-gray-200 bg-gray-50 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-row gap-2.5 sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setShowEditModal(false)}
-                  className="w-full sm:flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-medium"
+                  className="flex-1 px-4 py-2.5 border border-gray-300 bg-white text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-medium text-sm sm:text-base"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="w-full sm:flex-1 px-4 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-colors font-medium"
+                  className="flex-1 px-4 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-colors font-medium text-sm sm:text-base"
                 >
                   Save Changes
                 </button>
@@ -1464,34 +1479,37 @@ const ZakatManagement: React.FC<ZakatManagementProps> = ({
 
       {/* Proof Preview Popup */}
       {showProofPreview && previewProofPath && (
-        <div className="fixed inset-0 z-[99] bg-black bg-opacity-50 flex items-center justify-center" onClick={handleProofClose}>
+        <div className="fixed inset-0 z-[99] bg-black/60 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4 overflow-hidden overscroll-contain" onClick={handleProofClose}>
           <div
-            className="bg-white rounded-3xl shadow-2xl border-2 border-emerald-200 overflow-hidden relative max-w-4xl mx-4"
+            className="bg-white rounded-2xl shadow-2xl border border-emerald-200 overflow-hidden relative w-full max-w-3xl max-h-[90dvh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header with Close Button */}
-            <div className="bg-gradient-to-r from-emerald-500 to-teal-500 px-8 py-5 flex justify-between items-center">
-              <p className="text-white text-lg font-bold">Proof of Payment</p>
+            <div className="bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-3.5 sm:px-6 sm:py-4 flex justify-between items-center shrink-0">
+              <p className="text-white text-base sm:text-lg font-bold truncate">Proof of Payment</p>
               <button
+                type="button"
                 onClick={handleProofClose}
-                className="text-white hover:bg-white/20 rounded-full p-2 transition-colors"
+                className="text-white hover:bg-white/20 rounded-full p-1.5 transition-colors shrink-0"
+                aria-label="Close proof preview"
               >
-                <XMarkIcon className="w-7 h-7" />
+                <XMarkIcon className="w-6 h-6" />
               </button>
             </div>
             
             {/* Content */}
-            <div className="p-8 bg-white">
+            <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 bg-white">
               {previewProofPath.toLowerCase().includes('.pdf') ? (
-                <div className="flex flex-col items-center justify-center py-16">
-                  <DocumentArrowDownIcon className="w-32 h-32 text-emerald-500 mb-6" />
-                  <p className="text-2xl text-gray-700 font-bold text-center">PDF Document</p>
-                  <p className="text-base text-gray-500 text-center mt-3">Click below to download the proof document</p>
+                <div className="flex flex-col items-center justify-center py-8 sm:py-12">
+                  <DocumentArrowDownIcon className="w-20 h-20 sm:w-28 sm:h-28 text-emerald-500 mb-4" />
+                  <p className="text-xl sm:text-2xl text-gray-700 font-bold text-center">PDF Document</p>
+                  <p className="text-sm sm:text-base text-gray-500 text-center mt-2">Tap below to download the proof document</p>
                   <button
+                    type="button"
                     onClick={() => previewProofId && void handleDownloadProof(previewProofId)}
-                    className="mt-8 px-8 py-4 bg-emerald-600 text-white rounded-2xl hover:bg-emerald-700 transition-colors text-lg font-semibold inline-flex items-center gap-3 shadow-xl hover:shadow-2xl hover:scale-105"
+                    className="mt-6 px-6 py-3 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-colors text-base font-semibold inline-flex items-center gap-2 shadow-lg"
                   >
-                    <DocumentArrowDownIcon className="w-6 h-6" />
+                    <DocumentArrowDownIcon className="w-5 h-5" />
                     Download PDF
                   </button>
                 </div>
@@ -1500,21 +1518,21 @@ const ZakatManagement: React.FC<ZakatManagementProps> = ({
                   <img
                     src={previewProofPath}
                     alt="Proof of Payment"
-                    className="w-full h-auto rounded-2xl shadow-xl"
-                    style={{ maxHeight: '600px', objectFit: 'contain' }}
+                    className="w-full h-auto max-h-[65dvh] rounded-xl shadow-md object-contain"
                   />
                 </div>
               )}
             </div>
             
             {/* Footer */}
-            <div className="px-8 py-5 bg-gradient-to-r from-gray-50 to-gray-100 border-t border-gray-200 flex justify-between items-center">
-              <p className="text-base text-gray-600 font-medium">Click outside or ✕ to close</p>
+            <div className="shrink-0 px-4 py-3 sm:px-6 sm:py-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-gray-50 border-t border-gray-200 flex flex-wrap justify-between items-center gap-2">
+              <p className="text-xs sm:text-sm text-gray-600 font-medium">Tap outside or close to dismiss</p>
               <button
+                type="button"
                 onClick={() => {
                   if (previewProofId) void handleDownloadProof(previewProofId);
                 }}
-                className="text-base text-emerald-600 hover:text-emerald-700 hover:underline font-semibold inline-flex items-center gap-2 bg-emerald-50 px-6 py-3 rounded-xl hover:bg-emerald-100 transition-all hover:scale-105"
+                className="text-sm sm:text-base text-emerald-700 hover:text-emerald-800 font-semibold inline-flex items-center gap-2 bg-emerald-50 px-4 py-2 rounded-xl hover:bg-emerald-100 transition-colors"
               >
                 <DocumentArrowDownIcon className="w-5 h-5" />
                 Download

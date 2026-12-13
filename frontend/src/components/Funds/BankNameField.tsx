@@ -21,8 +21,8 @@ const BankNameField: React.FC<BankNameFieldProps> = ({
   compact = false,
   tone = 'indigo',
 }) => (
-  <div>
-    <label className={`block text-gray-700 ${compact ? 'text-sm font-medium mb-1' : 'text-sm font-semibold mb-2'}`}>
+  <div className="min-w-0">
+    <label className={`block text-gray-700 ${compact ? 'text-xs sm:text-sm font-medium mb-1' : 'text-xs sm:text-sm font-semibold mb-1.5 sm:mb-2'}`}>
       Bank Name{' '}
       {required ? (
         <span className="text-red-500">*</span>
@@ -38,8 +38,8 @@ const BankNameField: React.FC<BankNameFieldProps> = ({
       required={required}
       className={
         compact
-          ? `w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 ${FOCUS[tone]}`
-          : `w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 ${FOCUS[tone]}`
+          ? `w-full min-w-0 max-w-full box-border px-3 sm:px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 text-sm sm:text-base ${FOCUS[tone]}`
+          : `w-full min-w-0 max-w-full box-border px-3 sm:px-4 py-2.5 sm:py-3 border-2 border-gray-200 rounded-xl focus:ring-2 text-sm sm:text-base ${FOCUS[tone]}`
       }
     />
   </div>

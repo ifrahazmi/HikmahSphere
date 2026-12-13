@@ -23,6 +23,7 @@ import PageSEO from '../components/PageSEO';
 import IslamicGames from '../components/IslamicGames';
 import { useAuth } from '../hooks/useAuth';
 import { generateGoogleMapsDirectionsUrl } from '../utils/maps';
+import { useMobileModalViewport } from '../hooks/useMobileModalViewport';
 
 // Matches the backend multer limit (MAX_COMMUNITY_UPLOAD_BYTES) so oversized
 // files are caught before upload instead of failing server-side.
@@ -405,6 +406,17 @@ const Community: React.FC = () => {
   const [meetingFieldErrors, setMeetingFieldErrors] = useState<MeetingFieldErrors>({});
   const [meetingFormErrorSummary, setMeetingFormErrorSummary] = useState<string[]>([]);
   const [showMeetingNotificationModal, setShowMeetingNotificationModal] = useState(false);
+  const communityModalViewportStyle = useMobileModalViewport(
+    Boolean(
+      showDeclineModal ||
+        showMeetingResponsesModal ||
+        showCreateForumModal ||
+        showCreatePostModal ||
+        showCreateEventModal ||
+        showCreateMeetingModal ||
+        showMeetingNotificationModal
+    )
+  );
   const [meetingNotificationSettings, setMeetingNotificationSettings] = useState<MeetingNotificationSettings | null>(null);
   const [savingMeetingNotificationSettings, setSavingMeetingNotificationSettings] = useState(false);
   const [sendingMeetingNotification, setSendingMeetingNotification] = useState<string | null>(null);
@@ -2451,21 +2463,28 @@ const Community: React.FC = () => {
       </div>
 
       {showDeclineModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-center justify-between border-b border-gray-200 p-4">
-              <h3 className="text-lg font-bold text-gray-900">Not Attending Reason</h3>
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-gray-900/50 p-0 sm:p-4 overflow-hidden overscroll-contain"
+          style={communityModalViewportStyle}
+          onClick={closeDeclineModal}
+        >
+          <div
+            className="w-full min-w-0 max-w-lg max-h-[calc(100%-0.5rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="shrink-0 flex items-center justify-between gap-3 border-b border-gray-200 p-4">
+              <h3 className="text-lg font-bold text-gray-900 truncate">Not Attending Reason</h3>
               <button
                 type="button"
                 onClick={closeDeclineModal}
-                className="rounded p-1 hover:bg-gray-100"
+                className="rounded p-1 hover:bg-gray-100 shrink-0"
               >
                 <XMarkIcon className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="space-y-3 p-4">
-              <p className="text-sm text-gray-600">
+            <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain space-y-3 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <p className="text-sm text-gray-600 break-words">
                 {declineMeeting ? `Meeting: ${declineMeeting.title}` : 'Provide a reason for your response.'}
               </p>
               <textarea
@@ -2474,7 +2493,7 @@ const Community: React.FC = () => {
                 value={declineReason}
                 onChange={(event) => setDeclineReason(event.target.value)}
                 placeholder="Required: briefly share why you cannot attend"
-                className="w-full rounded-md border border-gray-300 px-3 py-2"
+                className="w-full min-w-0 max-w-full box-border rounded-md border border-gray-300 px-3 py-2"
               />
 
               <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
@@ -2501,25 +2520,29 @@ const Community: React.FC = () => {
 
       {showMeetingResponsesModal && responseViewerMeeting && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-gray-900/50 p-0 sm:p-4 overflow-hidden overscroll-contain"
+          style={communityModalViewportStyle}
           onClick={() => setShowMeetingResponsesModal(false)}
         >
-          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
-            <div className="sticky top-0 flex items-center justify-between border-b border-gray-200 bg-white p-4">
-              <div>
-                <h3 className="text-lg font-bold text-gray-900">Meeting Responses</h3>
-                <p className="text-sm text-gray-600">{responseViewerMeeting.title}</p>
+          <div
+            className="max-h-[calc(100%-0.5rem)] sm:max-h-[90dvh] w-full min-w-0 max-w-3xl flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="shrink-0 flex items-center justify-between gap-3 border-b border-gray-200 bg-white p-4">
+              <div className="min-w-0">
+                <h3 className="text-lg font-bold text-gray-900 truncate">Meeting Responses</h3>
+                <p className="text-sm text-gray-600 truncate">{responseViewerMeeting.title}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowMeetingResponsesModal(false)}
-                className="rounded p-1 hover:bg-gray-100"
+                className="rounded p-1 hover:bg-gray-100 shrink-0"
               >
                 <XMarkIcon className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="space-y-4 p-4">
+            <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain space-y-4 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <section className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
                 <h4 className="text-sm font-semibold text-emerald-800">Attending (RSVP) ({responseViewerMeeting.rsvpedUsers?.length || 0})</h4>
                 <div className="mt-2 space-y-1 text-sm text-emerald-900">
@@ -2571,43 +2594,44 @@ const Community: React.FC = () => {
 
       {showCreateForumModal && (
         <div
-          className="fixed inset-0 bg-gray-900/50 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-gray-900/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden overscroll-contain"
+          style={communityModalViewportStyle}
           onClick={() => {
             setShowCreateForumModal(false);
             setEditingForumId(null);
           }}
         >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-center justify-between p-4 border-b border-gray-200 sticky top-0 bg-white">
-              <h3 className="text-lg font-bold text-gray-900">{editingForumId ? 'Edit Forum' : 'Create Forum'}</h3>
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full min-w-0 max-w-2xl max-h-[calc(100%-0.5rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden" onClick={(event) => event.stopPropagation()}>
+            <div className="shrink-0 flex items-center justify-between gap-3 p-4 border-b border-gray-200 bg-white">
+              <h3 className="text-lg font-bold text-gray-900 truncate">{editingForumId ? 'Edit Forum' : 'Create Forum'}</h3>
               <button
                 type="button"
                 onClick={() => {
                   setShowCreateForumModal(false);
                   setEditingForumId(null);
                 }}
-                className="p-1 rounded hover:bg-gray-100"
+                className="p-1 rounded hover:bg-gray-100 shrink-0"
               >
                 <XMarkIcon className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateForum} className="p-4 space-y-4">
-              <input required value={adminForumForm.title} onChange={(event) => setAdminForumForm((prev) => ({ ...prev, title: event.target.value }))} placeholder="Forum title" className="w-full rounded-md border border-gray-300 px-3 py-2" />
-              <textarea required value={adminForumForm.description} onChange={(event) => setAdminForumForm((prev) => ({ ...prev, description: event.target.value }))} placeholder="Forum description" rows={4} className="w-full rounded-md border border-gray-300 px-3 py-2" />
-              <input required value={adminForumForm.category} onChange={(event) => setAdminForumForm((prev) => ({ ...prev, category: event.target.value }))} placeholder="Category (example: Education)" className="w-full rounded-md border border-gray-300 px-3 py-2" />
-              <input value={adminForumForm.tags} onChange={(event) => setAdminForumForm((prev) => ({ ...prev, tags: event.target.value }))} placeholder="Hashtags/tags comma-separated" className="w-full rounded-md border border-gray-300 px-3 py-2" />
-              <input value={adminForumForm.externalLink} onChange={(event) => setAdminForumForm((prev) => ({ ...prev, externalLink: event.target.value }))} placeholder="External link URL (optional)" className="w-full rounded-md border border-gray-300 px-3 py-2" />
-              <input value={adminForumForm.videoUrl} onChange={(event) => setAdminForumForm((prev) => ({ ...prev, videoUrl: event.target.value }))} placeholder="YouTube or video URL (optional)" className="w-full rounded-md border border-gray-300 px-3 py-2" />
+            <form onSubmit={handleCreateForum} className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4">
+              <input required value={adminForumForm.title} onChange={(event) => setAdminForumForm((prev) => ({ ...prev, title: event.target.value }))} placeholder="Forum title" className="w-full min-w-0 max-w-full box-border rounded-md border border-gray-300 px-3 py-2" />
+              <textarea required value={adminForumForm.description} onChange={(event) => setAdminForumForm((prev) => ({ ...prev, description: event.target.value }))} placeholder="Forum description" rows={4} className="w-full min-w-0 max-w-full box-border rounded-md border border-gray-300 px-3 py-2" />
+              <input required value={adminForumForm.category} onChange={(event) => setAdminForumForm((prev) => ({ ...prev, category: event.target.value }))} placeholder="Category (example: Education)" className="w-full min-w-0 max-w-full box-border rounded-md border border-gray-300 px-3 py-2" />
+              <input value={adminForumForm.tags} onChange={(event) => setAdminForumForm((prev) => ({ ...prev, tags: event.target.value }))} placeholder="Hashtags/tags comma-separated" className="w-full min-w-0 max-w-full box-border rounded-md border border-gray-300 px-3 py-2" />
+              <input value={adminForumForm.externalLink} onChange={(event) => setAdminForumForm((prev) => ({ ...prev, externalLink: event.target.value }))} placeholder="External link URL (optional)" className="w-full min-w-0 max-w-full box-border rounded-md border border-gray-300 px-3 py-2" />
+              <input value={adminForumForm.videoUrl} onChange={(event) => setAdminForumForm((prev) => ({ ...prev, videoUrl: event.target.value }))} placeholder="YouTube or video URL (optional)" className="w-full min-w-0 max-w-full box-border rounded-md border border-gray-300 px-3 py-2" />
 
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm text-gray-700 mb-1">Add Image</p>
-                <input type="file" accept=".jpg,.jpeg,.png,.webp" onChange={(event) => setAdminForumForm((prev) => ({ ...prev, image: event.target.files?.[0] || null }))} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" />
+                <input type="file" accept=".jpg,.jpeg,.png,.webp" onChange={(event) => setAdminForumForm((prev) => ({ ...prev, image: event.target.files?.[0] || null }))} className="w-full min-w-0 max-w-full box-border rounded-md border border-gray-300 px-3 py-2 text-sm" />
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm text-gray-700 mb-1">Add PDF Attachment</p>
-                <input type="file" accept=".pdf" onChange={(event) => setAdminForumForm((prev) => ({ ...prev, attachment: event.target.files?.[0] || null }))} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" />
+                <input type="file" accept=".pdf" onChange={(event) => setAdminForumForm((prev) => ({ ...prev, attachment: event.target.files?.[0] || null }))} className="w-full min-w-0 max-w-full box-border rounded-md border border-gray-300 px-3 py-2 text-sm" />
               </div>
 
               <button type="submit" disabled={creatingForum} className="w-full bg-emerald-600 text-white py-2.5 rounded-md hover:bg-emerald-700 disabled:opacity-60">
@@ -2620,50 +2644,51 @@ const Community: React.FC = () => {
 
       {showCreatePostModal && (
         <div
-          className="fixed inset-0 bg-gray-900/50 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-gray-900/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden overscroll-contain"
+          style={communityModalViewportStyle}
           onClick={() => {
             setShowCreatePostModal(false);
             setEditingPostId(null);
           }}
         >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-center justify-between p-4 border-b border-gray-200 sticky top-0 bg-white">
-              <h3 className="text-lg font-bold text-gray-900">{editingPostId ? 'Edit Post' : 'Create Post'}</h3>
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full min-w-0 max-w-2xl max-h-[calc(100%-0.5rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden" onClick={(event) => event.stopPropagation()}>
+            <div className="shrink-0 flex items-center justify-between gap-3 p-4 border-b border-gray-200 bg-white">
+              <h3 className="text-lg font-bold text-gray-900 truncate">{editingPostId ? 'Edit Post' : 'Create Post'}</h3>
               <button
                 type="button"
                 onClick={() => {
                   setShowCreatePostModal(false);
                   setEditingPostId(null);
                 }}
-                className="p-1 rounded hover:bg-gray-100"
+                className="p-1 rounded hover:bg-gray-100 shrink-0"
               >
                 <XMarkIcon className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreatePost} className="p-4 space-y-4">
-              <input required value={adminPostForm.title} onChange={(event) => setAdminPostForm((prev) => ({ ...prev, title: event.target.value }))} placeholder="Post title" className="w-full rounded-md border border-gray-300 px-3 py-2" />
-              <textarea required value={adminPostForm.content} onChange={(event) => setAdminPostForm((prev) => ({ ...prev, content: event.target.value }))} placeholder="Post description/content" rows={5} className="w-full rounded-md border border-gray-300 px-3 py-2" />
+            <form onSubmit={handleCreatePost} className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4">
+              <input required value={adminPostForm.title} onChange={(event) => setAdminPostForm((prev) => ({ ...prev, title: event.target.value }))} placeholder="Post title" className="w-full min-w-0 max-w-full box-border rounded-md border border-gray-300 px-3 py-2" />
+              <textarea required value={adminPostForm.content} onChange={(event) => setAdminPostForm((prev) => ({ ...prev, content: event.target.value }))} placeholder="Post description/content" rows={5} className="w-full min-w-0 max-w-full box-border rounded-md border border-gray-300 px-3 py-2" />
 
-              <select required value={adminPostForm.forumId} onChange={(event) => setAdminPostForm((prev) => ({ ...prev, forumId: event.target.value }))} className="w-full rounded-md border border-gray-300 px-3 py-2">
+              <select required value={adminPostForm.forumId} onChange={(event) => setAdminPostForm((prev) => ({ ...prev, forumId: event.target.value }))} className="w-full min-w-0 max-w-full box-border rounded-md border border-gray-300 px-3 py-2">
                 <option value="">Select forum</option>
                 {forums.map((forum) => (
                   <option key={forum.id} value={forum.id}>{forum.title}</option>
                 ))}
               </select>
 
-              <input value={adminPostForm.tags} onChange={(event) => setAdminPostForm((prev) => ({ ...prev, tags: event.target.value }))} placeholder="Hashtags/tags comma-separated" className="w-full rounded-md border border-gray-300 px-3 py-2" />
-              <input value={adminPostForm.externalLink} onChange={(event) => setAdminPostForm((prev) => ({ ...prev, externalLink: event.target.value }))} placeholder="External link URL (optional)" className="w-full rounded-md border border-gray-300 px-3 py-2" />
-              <input value={adminPostForm.videoUrl} onChange={(event) => setAdminPostForm((prev) => ({ ...prev, videoUrl: event.target.value }))} placeholder="YouTube or video URL (optional)" className="w-full rounded-md border border-gray-300 px-3 py-2" />
+              <input value={adminPostForm.tags} onChange={(event) => setAdminPostForm((prev) => ({ ...prev, tags: event.target.value }))} placeholder="Hashtags/tags comma-separated" className="w-full min-w-0 max-w-full box-border rounded-md border border-gray-300 px-3 py-2" />
+              <input value={adminPostForm.externalLink} onChange={(event) => setAdminPostForm((prev) => ({ ...prev, externalLink: event.target.value }))} placeholder="External link URL (optional)" className="w-full min-w-0 max-w-full box-border rounded-md border border-gray-300 px-3 py-2" />
+              <input value={adminPostForm.videoUrl} onChange={(event) => setAdminPostForm((prev) => ({ ...prev, videoUrl: event.target.value }))} placeholder="YouTube or video URL (optional)" className="w-full min-w-0 max-w-full box-border rounded-md border border-gray-300 px-3 py-2" />
 
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm text-gray-700 mb-1">Add Image</p>
-                <input type="file" accept=".jpg,.jpeg,.png,.webp" onChange={(event) => setAdminPostForm((prev) => ({ ...prev, image: event.target.files?.[0] || null }))} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" />
+                <input type="file" accept=".jpg,.jpeg,.png,.webp" onChange={(event) => setAdminPostForm((prev) => ({ ...prev, image: event.target.files?.[0] || null }))} className="w-full min-w-0 max-w-full box-border rounded-md border border-gray-300 px-3 py-2 text-sm" />
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm text-gray-700 mb-1">Add PDF Attachment</p>
-                <input type="file" accept=".pdf" onChange={(event) => setAdminPostForm((prev) => ({ ...prev, attachment: event.target.files?.[0] || null }))} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" />
+                <input type="file" accept=".pdf" onChange={(event) => setAdminPostForm((prev) => ({ ...prev, attachment: event.target.files?.[0] || null }))} className="w-full min-w-0 max-w-full box-border rounded-md border border-gray-300 px-3 py-2 text-sm" />
               </div>
 
               <button type="submit" disabled={creatingPost} className="w-full bg-teal-600 text-white py-2.5 rounded-md hover:bg-teal-700 disabled:opacity-60">
@@ -2676,34 +2701,35 @@ const Community: React.FC = () => {
 
       {showCreateEventModal && (
         <div
-          className="fixed inset-0 bg-gray-900/50 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-gray-900/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden overscroll-contain"
+          style={communityModalViewportStyle}
           onClick={() => {
             setShowCreateEventModal(false);
             setShowLocationSuggestions(false);
           }}
         >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-center justify-between p-4 border-b border-gray-200 sticky top-0 bg-white">
-              <h3 className="text-lg font-bold text-gray-900">Create Event</h3>
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full min-w-0 max-w-2xl max-h-[calc(100%-0.5rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden" onClick={(event) => event.stopPropagation()}>
+            <div className="shrink-0 flex items-center justify-between gap-3 p-4 border-b border-gray-200 bg-white">
+              <h3 className="text-lg font-bold text-gray-900 truncate">Create Event</h3>
               <button
                 type="button"
                 onClick={() => {
                   setShowCreateEventModal(false);
                   setShowLocationSuggestions(false);
                 }}
-                className="p-1 rounded hover:bg-gray-100"
+                className="p-1 rounded hover:bg-gray-100 shrink-0"
               >
                 <XMarkIcon className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateEvent} className="p-4 space-y-4">
+            <form onSubmit={handleCreateEvent} className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4">
               <input
                 required
                 value={adminEventForm.title}
                 onChange={(event) => setAdminEventForm((prev) => ({ ...prev, title: event.target.value }))}
                 placeholder="Event title"
-                className="w-full rounded-md border border-gray-300 px-3 py-2"
+                className="w-full min-w-0 max-w-full box-border rounded-md border border-gray-300 px-3 py-2"
               />
 
               <textarea
@@ -2712,15 +2738,15 @@ const Community: React.FC = () => {
                 onChange={(event) => setAdminEventForm((prev) => ({ ...prev, description: event.target.value }))}
                 placeholder="Event description"
                 rows={4}
-                className="w-full rounded-md border border-gray-300 px-3 py-2"
+                className="w-full min-w-0 max-w-full box-border rounded-md border border-gray-300 px-3 py-2"
               />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
                 <select
                   required
                   value={adminEventForm.type}
                   onChange={(event) => setAdminEventForm((prev) => ({ ...prev, type: event.target.value }))}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2"
+                  className="w-full min-w-0 max-w-full box-border rounded-md border border-gray-300 px-3 py-2"
                 >
                   <option value="prayer">Prayer</option>
                   <option value="iftar">Iftar</option>
@@ -2735,7 +2761,7 @@ const Community: React.FC = () => {
                   type="datetime-local"
                   value={adminEventForm.date}
                   onChange={(event) => setAdminEventForm((prev) => ({ ...prev, date: event.target.value }))}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2"
+                  className="w-full min-w-0 max-w-full box-border overflow-hidden rounded-md border border-gray-300 px-3 py-2"
                 />
               </div>
 
@@ -2833,11 +2859,12 @@ const Community: React.FC = () => {
 
       {showCreateMeetingModal && (
         <div
-          className="fixed inset-0 bg-gray-900/50 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-gray-900/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden overscroll-contain"
+          style={communityModalViewportStyle}
         >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-center justify-between p-4 border-b border-gray-200 sticky top-0 bg-white">
-              <h3 className="text-lg font-bold text-gray-900">{editingMeetingId ? 'Edit Meeting' : 'Publish Meeting'}</h3>
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full min-w-0 max-w-3xl max-h-[calc(100%-0.5rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden" onClick={(event) => event.stopPropagation()}>
+            <div className="shrink-0 flex items-center justify-between gap-3 p-4 border-b border-gray-200 bg-white">
+              <h3 className="text-lg font-bold text-gray-900 truncate">{editingMeetingId ? 'Edit Meeting' : 'Publish Meeting'}</h3>
               <button
                 type="button"
                 onClick={() => {
@@ -2846,13 +2873,13 @@ const Community: React.FC = () => {
                   setMeetingFieldErrors({});
                   setMeetingFormErrorSummary([]);
                 }}
-                className="p-1 rounded hover:bg-gray-100"
+                className="p-1 rounded hover:bg-gray-100 shrink-0"
               >
                 <XMarkIcon className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateMeeting} className="p-4 space-y-4">
+            <form onSubmit={handleCreateMeeting} className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4">
               {meetingFormErrorSummary.length > 0 && (
                 <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
                   <p className="font-semibold mb-1">Please fix these fields:</p>
@@ -2922,7 +2949,7 @@ const Community: React.FC = () => {
                   type="datetime-local"
                   value={adminMeetingForm.scheduledAt}
                   onChange={(event) => setAdminMeetingForm((prev) => ({ ...prev, scheduledAt: event.target.value }))}
-                  className={`w-full rounded-md px-3 py-2 ${meetingFieldErrors.scheduledAt ? 'border border-red-400' : 'border border-gray-300'}`}
+                  className={`w-full min-w-0 max-w-full box-border overflow-hidden rounded-md px-3 py-2 ${meetingFieldErrors.scheduledAt ? 'border border-red-400' : 'border border-gray-300'}`}
                 />
               </div>
 
@@ -3021,16 +3048,17 @@ const Community: React.FC = () => {
 
       {showMeetingNotificationModal && (
         <div
-          className="fixed inset-0 bg-gray-900/50 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-gray-900/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden overscroll-contain"
+          style={communityModalViewportStyle}
           onClick={() => setShowMeetingNotificationModal(false)}
         >
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-center justify-between p-4 border-b border-gray-200 sticky top-0 bg-white">
-              <h3 className="text-lg font-bold text-gray-900">Meeting Notification Settings</h3>
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl w-full min-w-0 max-w-3xl max-h-[calc(100%-0.5rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden" onClick={(event) => event.stopPropagation()}>
+            <div className="shrink-0 flex items-center justify-between gap-3 p-4 border-b border-gray-200 bg-white">
+              <h3 className="text-lg font-bold text-gray-900 truncate">Meeting Notification Settings</h3>
               <button
                 type="button"
                 onClick={() => setShowMeetingNotificationModal(false)}
-                className="p-1 rounded hover:bg-gray-100"
+                className="p-1 rounded hover:bg-gray-100 shrink-0"
               >
                 <XMarkIcon className="h-5 w-5" />
               </button>
@@ -3041,7 +3069,7 @@ const Community: React.FC = () => {
             )}
 
             {meetingNotificationSettings && (
-              <div className="p-4 space-y-4">
+              <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4">
                 <div className="rounded-xl border border-violet-100 bg-violet-50 px-4 py-3">
                   <p className="text-sm font-semibold text-violet-800">Advanced Reminder Engine</p>
                   <p className="text-xs text-violet-700">Configure default channels, lead times, one-time vs multiple sends, and branded email template for all registered users.</p>

@@ -30,6 +30,7 @@ import {
   readTrackerFromStorage,
 } from '../utils/salahTracker';
 import { TASBIH_PRESETS } from '../data/dhikrDuaLibrary';
+import { useMobileModalViewport } from '../hooks/useMobileModalViewport';
 
 interface DhikrDailyTracker {
   date: string;
@@ -53,6 +54,7 @@ const Profile: React.FC = () => {
   
   // Profile Info & Edit State
   const [showEditModal, setShowEditModal] = useState(false);
+  const editModalViewportStyle = useMobileModalViewport(showEditModal);
   const [formData, setFormData] = useState({
       firstName: '',
       lastName: '',
@@ -544,20 +546,29 @@ const Profile: React.FC = () => {
           )}
 
           {showEditModal && (
-            <div className="fixed inset-0 z-50 bg-gray-900/50 backdrop-blur-sm">
+            <div
+              className="fixed inset-0 z-50 bg-gray-900/50 backdrop-blur-sm overflow-hidden overscroll-contain"
+              style={editModalViewportStyle}
+              onClick={() => setShowEditModal(false)}
+            >
               <div className="mx-auto flex h-full w-full items-end justify-center p-0 sm:items-center sm:p-4">
-                <div className="h-[100dvh] w-full overflow-y-auto rounded-none bg-white shadow-2xl sm:h-auto sm:max-h-[90vh] sm:max-w-2xl sm:rounded-2xl">
-                  <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-white p-4 sm:p-6">
-                    <h3 className="text-lg font-bold text-gray-900 sm:text-xl">Edit Profile</h3>
+                <div
+                  className="flex h-full sm:h-auto sm:max-h-[90dvh] w-full min-w-0 sm:max-w-2xl flex-col overflow-hidden rounded-none bg-white shadow-2xl sm:rounded-2xl"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="shrink-0 flex items-center justify-between gap-3 border-b border-gray-100 bg-white px-4 py-3.5 sm:p-6">
+                    <h3 className="text-lg font-bold text-gray-900 sm:text-xl truncate">Edit Profile</h3>
                     <button
+                      type="button"
                       onClick={() => setShowEditModal(false)}
-                      className="rounded-full p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
+                      className="shrink-0 rounded-full p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
                     >
                       <XMarkIcon className="h-6 w-6" />
                     </button>
                   </div>
 
-                  <form onSubmit={handleSaveProfile} className="space-y-5 p-4 sm:space-y-6 sm:p-6">
+                  <form onSubmit={handleSaveProfile} className="flex flex-1 flex-col min-h-0 min-w-0 overflow-hidden">
+                    <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain space-y-5 p-4 sm:space-y-6 sm:p-6">
                     <div className="flex flex-col items-center justify-center space-y-3 border-b border-gray-100 pb-5">
                       <div className="relative group">
                         <div className="h-28 w-28 overflow-hidden rounded-full border-4 border-white bg-gray-100 shadow-lg sm:h-32 sm:w-32">
@@ -688,23 +699,24 @@ const Profile: React.FC = () => {
                         value={formData.bio}
                         onChange={handleInputChange}
                         rows={3}
-                        className="w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
+                        className="w-full min-w-0 max-w-full box-border rounded-lg border border-gray-300 px-3 sm:px-4 py-2.5 outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
                         placeholder="Tell us a bit about yourself..."
                       />
                     </div>
+                    </div>
 
-                    <div className="sticky bottom-0 -mx-4 border-t border-gray-100 bg-white px-4 pt-4 sm:static sm:mx-0 sm:border-0 sm:p-0">
-                      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+                    <div className="shrink-0 border-t border-gray-100 bg-gray-50 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
+                      <div className="flex flex-row gap-2.5 sm:justify-end sm:gap-3">
                         <button
                           type="button"
                           onClick={() => setShowEditModal(false)}
-                          className="w-full rounded-lg border border-gray-300 px-6 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 sm:w-auto"
+                          className="flex-1 sm:flex-none rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
                         >
                           Cancel
                         </button>
                         <button
                           type="submit"
-                          className="w-full rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700 sm:w-auto"
+                          className="flex-1 sm:flex-none rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-700"
                         >
                           Save Changes
                         </button>
