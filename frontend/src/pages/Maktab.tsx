@@ -21,6 +21,7 @@ import MaktabLifeGallery from '../components/Maktab/MaktabLifeGallery';
 import MaktabWeeklyProgress from '../components/Maktab/MaktabWeeklyProgress';
 import RecentPublicGifts from '../components/Maktab/RecentPublicGifts';
 import { API_URL } from '../config';
+import { useMobileModalViewport } from '../hooks/useMobileModalViewport';
 
 const PROGRAMS = [
   {
@@ -251,6 +252,7 @@ const Maktab: React.FC = () => {
     if (admitSubmitting) return;
     setIsAdmitOpen(false);
   }, [admitSubmitting]);
+  const admitViewportStyle = useMobileModalViewport(isAdmitOpen);
 
   useEffect(() => {
     const t = requestAnimationFrame(() => setHeroReady(true));
@@ -1290,7 +1292,8 @@ const Maktab: React.FC = () => {
       {/* Admission enquiry modal */}
       {isAdmitOpen && (
         <div
-          className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden overscroll-contain"
+          style={admitViewportStyle}
           role="dialog"
           aria-modal="true"
           aria-labelledby="admit-modal-title"
@@ -1301,11 +1304,11 @@ const Maktab: React.FC = () => {
             className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
             onClick={closeAdmitModal}
           />
-          <div className="relative z-10 w-full sm:max-w-xl max-h-[92svh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl shadow-black/30 border border-emerald-100/80 maktab-admit-in">
-            <form onSubmit={onAdmitSubmit} noValidate>
-              <div className="sticky top-0 z-10 bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 px-5 sm:px-6 py-4 text-white">
+          <div className="relative z-10 w-full min-w-0 sm:max-w-xl max-h-[calc(100%-0.5rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl shadow-black/30 border border-emerald-100/80 maktab-admit-in">
+            <form onSubmit={onAdmitSubmit} noValidate className="flex flex-col flex-1 min-h-0 min-w-0 overflow-hidden">
+              <div className="shrink-0 bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 px-4 sm:px-6 py-4 text-white">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs sm:text-sm text-emerald-100 font-medium mb-1 uppercase tracking-wide">
                       Admit your child
                     </p>
@@ -1327,12 +1330,12 @@ const Maktab: React.FC = () => {
                     <XMarkIcon className="w-5 h-5" />
                   </button>
                 </div>
-                <p className="mt-2 text-sm text-emerald-50/90">
+                <p className="mt-2 text-xs sm:text-sm text-emerald-50/90">
                   Share a few details and we’ll get in touch — or chat on WhatsApp.
                 </p>
               </div>
 
-              <div className="p-5 sm:p-6 space-y-4">
+              <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="admit-guardian" className="block text-sm font-semibold text-slate-800 mb-1.5">

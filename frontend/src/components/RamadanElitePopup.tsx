@@ -55,7 +55,7 @@ const EidMubarakCard = ({ visible, setVisible, darkMode, lang, toggleSound, soun
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.8, opacity: 0 }}
           transition={{ duration: 0.6 }}
-          className={`relative w-[90%] max-w-lg rounded-2xl p-8 shadow-2xl overflow-hidden
+          className={`relative w-[92%] max-w-lg max-h-[90dvh] rounded-2xl p-6 sm:p-8 shadow-2xl overflow-y-auto overflow-x-hidden
           bg-gradient-to-br from-green-800 via-teal-700 to-green-800 text-white`}
         >
           {/* Crescent Moon Background */}
@@ -269,7 +269,7 @@ export default function RamadanElitePopup() {
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.8, opacity: 0 }}
           transition={{ duration: 0.6 }}
-          className={`relative w-[90%] max-w-lg rounded-2xl p-8 shadow-2xl overflow-hidden
+          className={`relative w-[92%] max-w-lg max-h-[90dvh] rounded-2xl p-6 sm:p-8 shadow-2xl overflow-y-auto overflow-x-hidden
           ${darkMode 
             ? "bg-gradient-to-br from-emerald-900 to-emerald-700 text-white" 
             : "bg-white text-gray-800"}`}

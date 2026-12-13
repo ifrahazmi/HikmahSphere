@@ -1275,12 +1275,79 @@ code {
 }
 
 /* iOS Safari / Chrome Android zoom the page when a focused field is under 16px.
-   Keep every text field at 16px on phones so the keyboard opens without zoom. */
+   Keep every text field at 16px on phones so the keyboard opens without zoom.
+   Also prevent date, time, and datetime-local inputs (and their native calendar
+   picker buttons) from extending past the right wall on mobile viewports. */
+input[type='date'],
+input[type='time'],
+input[type='datetime-local'] {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-align: left;
+}
+
+input[type='date'],
+input[type='datetime-local'] {
+  width: 100%;
+}
+
+input[type='date']::-webkit-datetime-edit,
+input[type='time']::-webkit-datetime-edit,
+input[type='datetime-local']::-webkit-datetime-edit,
+input[type='date']::-webkit-datetime-edit-fields-wrapper,
+input[type='time']::-webkit-datetime-edit-fields-wrapper,
+input[type='datetime-local']::-webkit-datetime-edit-fields-wrapper {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0;
+}
+
+input[type='date']::-webkit-date-and-time-value,
+input[type='time']::-webkit-date-and-time-value,
+input[type='datetime-local']::-webkit-date-and-time-value {
+  text-align: left;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+input[type='date']::-webkit-calendar-picker-indicator,
+input[type='time']::-webkit-calendar-picker-indicator,
+input[type='datetime-local']::-webkit-calendar-picker-indicator {
+  flex-shrink: 0;
+  margin-left: auto;
+  margin-right: 0;
+  padding: 0;
+}
+
+@supports (-webkit-touch-callout: none) {
+  input[type='date'],
+  input[type='time'],
+  input[type='datetime-local'] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: flex;
+    align-items: center;
+  }
+}
+
 @media (max-width: 767px) {
   input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']):not([type='image']):not([type='color']),
   textarea,
   select {
     font-size: 16px !important;
+  }
+
+  input[type='date'],
+  input[type='time'],
+  input[type='datetime-local'] {
+    padding-left: 0.75rem !important;
+    padding-right: 0.5rem !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
   }
 }
 

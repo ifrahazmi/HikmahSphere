@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import toast from 'react-hot-toast';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { API_URL } from '../config';
+import { useMobileModalViewport } from '../hooks/useMobileModalViewport';
 
 type AccountRecoveryModalProps = {
   open: boolean;
@@ -15,6 +16,7 @@ const AccountRecoveryModal: React.FC<AccountRecoveryModalProps> = ({ open, onClo
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+  const modalViewportStyle = useMobileModalViewport(open);
 
   if (!open) {
     return null;
@@ -72,31 +74,39 @@ const AccountRecoveryModal: React.FC<AccountRecoveryModalProps> = ({ open, onClo
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4 sm:px-6">
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:px-6 sm:py-4 overflow-hidden overscroll-contain"
+      style={modalViewportStyle}
+    >
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-hidden="true" onClick={resetAndClose} />
       <div
         role="dialog"
         aria-labelledby="account-recovery-title"
-        className="relative w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl sm:p-8"
+        className="relative w-full min-w-0 max-w-lg max-h-[calc(100%-0.5rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl"
       >
-        <button
-          type="button"
-          onClick={resetAndClose}
-          className="absolute right-4 top-4 rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
-          aria-label="Close"
-        >
-          <XMarkIcon className="h-5 w-5" />
-        </button>
-        <h3 id="account-recovery-title" className="pr-8 text-2xl font-bold text-gray-900">
-          Forgot email or password?
-        </h3>
-        <p className="mt-2 text-sm leading-6 text-gray-600">
-          Tell us the name, email, and phone number you used when you registered.
-          An admin will verify your request and send a temporary password.
-        </p>
+        <div className="shrink-0 flex items-start justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:px-6">
+          <div className="min-w-0">
+            <h3 id="account-recovery-title" className="text-lg sm:text-2xl font-bold text-gray-900">
+              Forgot email or password?
+            </h3>
+            <p className="mt-1 text-xs sm:text-sm leading-5 sm:leading-6 text-gray-600">
+              Tell us the name, email, and phone number you used when you registered.
+              An admin will verify your request and send a temporary password.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={resetAndClose}
+            className="shrink-0 rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+            aria-label="Close"
+          >
+            <XMarkIcon className="h-5 w-5" />
+          </button>
+        </div>
 
-        <form className="mt-5 space-y-4" onSubmit={handleSubmit}>
-          <div>
+        <form className="flex flex-col flex-1 min-h-0 min-w-0 overflow-hidden" onSubmit={handleSubmit}>
+          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-4 sm:px-6 space-y-4">
+          <div className="min-w-0">
             <label htmlFor="recovery-name" className="mb-1.5 block text-sm font-semibold text-gray-700">
               Full name
             </label>
@@ -106,11 +116,11 @@ const AccountRecoveryModal: React.FC<AccountRecoveryModalProps> = ({ open, onClo
               required
               value={name}
               onChange={(event) => setName(event.target.value)}
-              className="w-full rounded-xl border-2 border-gray-200 px-4 py-3 text-gray-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-w-0 max-w-full box-border rounded-xl border-2 border-gray-200 px-3 sm:px-4 py-2.5 sm:py-3 text-gray-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               placeholder="Name used at registration"
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <label htmlFor="recovery-email" className="mb-1.5 block text-sm font-semibold text-gray-700">
               Email
             </label>
@@ -120,11 +130,11 @@ const AccountRecoveryModal: React.FC<AccountRecoveryModalProps> = ({ open, onClo
               required
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="w-full rounded-xl border-2 border-gray-200 px-4 py-3 text-gray-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-w-0 max-w-full box-border rounded-xl border-2 border-gray-200 px-3 sm:px-4 py-2.5 sm:py-3 text-gray-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               placeholder="Email used at registration"
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <label htmlFor="recovery-phone" className="mb-1.5 block text-sm font-semibold text-gray-700">
               Contact number
             </label>
@@ -134,11 +144,11 @@ const AccountRecoveryModal: React.FC<AccountRecoveryModalProps> = ({ open, onClo
               required
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
-              className="w-full rounded-xl border-2 border-gray-200 px-4 py-3 text-gray-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-w-0 max-w-full box-border rounded-xl border-2 border-gray-200 px-3 sm:px-4 py-2.5 sm:py-3 text-gray-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               placeholder="Phone number we can reach you on"
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <label htmlFor="recovery-message" className="mb-1.5 block text-sm font-semibold text-gray-700">
               Message <span className="font-normal text-gray-400">(optional)</span>
             </label>
@@ -147,7 +157,7 @@ const AccountRecoveryModal: React.FC<AccountRecoveryModalProps> = ({ open, onClo
               rows={3}
               value={message}
               onChange={(event) => setMessage(event.target.value)}
-              className="w-full rounded-xl border-2 border-gray-200 px-4 py-3 text-gray-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-w-0 max-w-full box-border rounded-xl border-2 border-gray-200 px-3 sm:px-4 py-2.5 sm:py-3 text-gray-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               placeholder="Anything that helps us find your account"
             />
           </div>
@@ -157,14 +167,17 @@ const AccountRecoveryModal: React.FC<AccountRecoveryModalProps> = ({ open, onClo
               {formError}
             </p>
           ) : null}
+          </div>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-3 text-sm font-semibold text-white shadow-lg hover:from-emerald-600 hover:to-teal-600 disabled:opacity-50"
-          >
-            {submitting ? 'Sending…' : 'Submit request'}
-          </button>
+          <div className="shrink-0 border-t border-gray-100 bg-gray-50 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-3 text-sm font-semibold text-white shadow-lg hover:from-emerald-600 hover:to-teal-600 disabled:opacity-50"
+            >
+              {submitting ? 'Sending…' : 'Submit request'}
+            </button>
+          </div>
         </form>
       </div>
     </div>

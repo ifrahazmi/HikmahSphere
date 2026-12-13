@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import PageSEO from '../components/PageSEO';
 import { API_URL } from '../config';
 import AccountRecoveryModal from '../components/AccountRecoveryModal';
+import { useMobileModalViewport } from '../hooks/useMobileModalViewport';
 
 const ONBOARDING_REQUIRED_KEY = 'onboardingRequiredAfterRegister';
 const AUTH_FETCH_TIMEOUT_MS = 15000;
@@ -37,6 +38,7 @@ const Auth: React.FC = () => {
   const [showAccountRecovery, setShowAccountRecovery] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [showOnboardingModal, setShowOnboardingModal] = useState(false);
+  const onboardingViewportStyle = useMobileModalViewport(showOnboardingModal);
   const [onboardingSaving, setOnboardingSaving] = useState(false);
   const [onboardingData, setOnboardingData] = useState({
     gender: '',
@@ -438,9 +440,12 @@ const Auth: React.FC = () => {
       />
 
       {showOnboardingModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center px-4 sm:px-6">
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:px-6 overflow-hidden overscroll-contain"
+          style={onboardingViewportStyle}
+        >
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" aria-hidden="true"></div>
-          <div className="relative w-full max-w-lg rounded-2xl bg-white shadow-2xl p-6 sm:p-8 space-y-4">
+          <div className="relative w-full min-w-0 max-w-lg max-h-[calc(100%-0.5rem)] sm:max-h-[90dvh] overflow-y-auto overflow-x-hidden rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl p-5 sm:p-8 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4">
             <h3 className="text-2xl font-bold text-gray-900 text-center">Complete Your Profile</h3>
             <p className="text-sm sm:text-base text-gray-700 text-center">
               Optional: update your profile details now, or skip and continue.

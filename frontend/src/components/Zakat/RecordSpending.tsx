@@ -15,6 +15,7 @@ import toast from 'react-hot-toast';
 import { MAX_UPLOAD_SIZE_BYTES, optimizeImageForUpload, readFileAsDataUrl } from '../../utils/imageUpload';
 import { isValidUpiId, UPI_ID_ERROR_MESSAGE, UPI_ID_PLACEHOLDER } from '../../utils/upiValidation';
 import BankNameField from '../Funds/BankNameField';
+import { useMobileModalViewport } from '../../hooks/useMobileModalViewport';
 
 interface RecipientTypeOption {
   value: 'Individual' | 'Family' | 'Mosque' | 'Madrasa' | 'NGO' | 'Other';
@@ -41,6 +42,7 @@ interface RecordSpendingProps {
 }
 
 const RecordSpending: React.FC<RecordSpendingProps> = ({ purposeBalances, onSuccess, onClose }) => {
+  const modalViewportStyle = useMobileModalViewport(true);
   const [formData, setFormData] = useState({
     purpose: 'Zakat' as 'Zakat' | 'Sadaqah',
     recipientName: '',
@@ -282,10 +284,11 @@ const RecordSpending: React.FC<RecordSpendingProps> = ({ purposeBalances, onSucc
   return (
     <div
       className="fixed inset-0 bg-gray-900/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4 z-[70] overflow-hidden overscroll-contain"
+      style={modalViewportStyle}
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-t-2xl sm:rounded-2xl w-full min-w-0 sm:max-w-xl shadow-2xl max-h-[90dvh] sm:max-h-[88dvh] flex flex-col overflow-hidden"
+        className="bg-white rounded-t-2xl sm:rounded-2xl w-full min-w-0 sm:max-w-xl shadow-2xl max-h-[calc(100%-0.5rem)] sm:max-h-[88dvh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-between items-center p-4 sm:px-5 border-b border-gray-200 shrink-0">
@@ -394,11 +397,11 @@ const RecordSpending: React.FC<RecordSpendingProps> = ({ purposeBalances, onSucc
                 placeholder="Enter amount"
                 min="0.01"
                 step="0.01"
-                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 text-sm sm:text-base"
+                className="w-full min-w-0 max-w-full box-border px-3 sm:px-4 py-2.5 sm:py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 text-sm sm:text-base"
                 required
               />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 max-w-full">
               <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2">
                 Spending Date <span className="text-red-500">*</span>
               </label>
@@ -407,21 +410,21 @@ const RecordSpending: React.FC<RecordSpendingProps> = ({ purposeBalances, onSucc
                 value={formData.spendingDate}
                 onChange={(e) => handleInputChange('spendingDate', e.target.value)}
                 max={new Date().toISOString().split('T')[0]}
-                className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 text-sm sm:text-base"
+                className="w-full min-w-0 max-w-full box-border overflow-hidden px-3 sm:px-4 py-2.5 sm:py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 text-sm sm:text-base"
                 required
               />
             </div>
           </div>
 
           {/* Payment Method */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
+          <div className="min-w-0">
+            <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2">
               Payment Method <span className="text-red-500">*</span>
             </label>
             <select
               value={formData.paymentMethod}
               onChange={(e) => handleInputChange('paymentMethod', e.target.value)}
-              className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500"
+              className="w-full min-w-0 max-w-full box-border px-3 sm:px-4 py-2.5 sm:py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 text-sm sm:text-base"
               required
             >
               <option value="Cash">Cash</option>
@@ -628,15 +631,15 @@ const RecordSpending: React.FC<RecordSpendingProps> = ({ purposeBalances, onSucc
           </div>
 
           {/* Notes */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Notes</label>
+          <div className="min-w-0">
+            <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2">Notes</label>
             <textarea
               value={formData.notes}
               onChange={(e) => handleInputChange('notes', e.target.value)}
               placeholder="Optional notes about this distribution..."
               rows={3}
               maxLength={1000}
-              className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 resize-none"
+              className="w-full min-w-0 max-w-full box-border px-3 sm:px-4 py-2.5 sm:py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-red-500 focus:border-red-500 resize-none text-sm sm:text-base"
             />
             <p className="text-xs text-gray-500 text-right mt-1">
               {formData.notes.length}/1000 characters

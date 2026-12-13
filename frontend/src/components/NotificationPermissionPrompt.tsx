@@ -156,14 +156,14 @@ const NotificationPermissionPrompt: React.FC<NotificationPermissionPromptProps> 
   }
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center px-4 sm:px-6">
+    <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:px-6 sm:py-4 overflow-hidden overscroll-contain">
       <div className="absolute inset-0 bg-slate-950/55 backdrop-blur-sm" aria-hidden="true" />
       <div
         role="dialog"
         aria-labelledby="notification-permission-title"
-        className="relative w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl"
+        className="relative w-full min-w-0 max-w-lg max-h-[90dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl bg-white shadow-2xl"
       >
-        <div className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 px-6 py-5 text-white">
+        <div className="shrink-0 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 px-5 sm:px-6 py-4 sm:py-5 text-white">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3">
               <span className="mt-0.5 rounded-2xl bg-white/15 p-2">
@@ -187,7 +187,7 @@ const NotificationPermissionPrompt: React.FC<NotificationPermissionPromptProps> 
           </div>
         </div>
 
-        <div className="space-y-4 px-6 py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain space-y-4 px-5 sm:px-6 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <p className="text-sm leading-6 text-gray-700">
             Notifications are how HikmahSphere reaches you at the right moment — Fajr before sunrise,
             Maghrib at breaking time, your daily Muhasabah check-in, and Dhikr reminders you chose.

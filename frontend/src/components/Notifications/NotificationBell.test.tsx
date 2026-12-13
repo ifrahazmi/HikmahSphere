@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import NotificationBell from './NotificationBell';
 import { Notification } from '../../contexts/NotificationContext';
@@ -160,7 +160,9 @@ describe('NotificationBell', () => {
     const clearBtn = screen.getByRole('button', { name: /clear previous notifications/i });
     expect(clearBtn).toBeInTheDocument();
 
-    fireEvent.click(clearBtn);
+    await act(async () => {
+      fireEvent.click(clearBtn);
+    });
     expect(mockClearPrevious).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole('button', { name: /view all history/i }));

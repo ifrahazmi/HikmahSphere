@@ -22,6 +22,7 @@ import {
 } from '../../utils/isoWeek';
 import { isImageFile, optimizeImageForUpload, readFileAsDataUrl } from '../../utils/imageUpload';
 import { ZoomablePhotoLightbox } from './ZoomablePhotoViewer';
+import { useMobileModalViewport } from '../../hooks/useMobileModalViewport';
 
 const MAX_PHOTOS = 8;
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
@@ -545,6 +546,7 @@ const PublishWeeklyModal: React.FC<PublishWeeklyModalProps> = ({
   const [newPreviews, setNewPreviews] = useState<string[]>([]);
   const [removeIndexes, setRemoveIndexes] = useState<number[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const modalViewportStyle = useMobileModalViewport(true);
 
   const remainingExisting = (existing?.photos ?? []).filter(
     (photo) => !removeIndexes.includes(photo.index)
@@ -664,7 +666,8 @@ const PublishWeeklyModal: React.FC<PublishWeeklyModalProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden overscroll-contain"
+      style={modalViewportStyle}
       role="dialog"
       aria-modal="true"
       aria-labelledby="weekly-publish-title"
@@ -677,17 +680,17 @@ const PublishWeeklyModal: React.FC<PublishWeeklyModalProps> = ({
           if (!submitting) onClose();
         }}
       />
-      <div className="relative z-10 w-full sm:max-w-xl max-h-[92svh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl shadow-black/30 border border-emerald-100/80">
-        <form onSubmit={(event) => void submit(event)}>
-          <div className="sticky top-0 z-10 bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 px-5 sm:px-6 py-4 text-white">
+      <div className="relative z-10 w-full min-w-0 sm:max-w-xl max-h-[calc(100%-0.5rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl shadow-black/30 border border-emerald-100/80">
+        <form onSubmit={(event) => void submit(event)} className="flex flex-col flex-1 min-h-0 min-w-0 overflow-hidden">
+          <div className="shrink-0 bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 px-4 sm:px-6 py-4 text-white">
             <div className="flex items-start justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs sm:text-sm text-emerald-100 font-medium mb-1 uppercase tracking-wide">
                   {existing ? 'Update register' : 'Publish register'}
                 </p>
                 <h2
                   id="weekly-publish-title"
-                  className="text-xl sm:text-2xl font-semibold leading-snug"
+                  className="text-xl sm:text-2xl font-semibold leading-snug truncate"
                   style={{ fontFamily: "'Fraunces', Georgia, serif" }}
                 >
                   {teacherName}
@@ -703,10 +706,10 @@ const PublishWeeklyModal: React.FC<PublishWeeklyModalProps> = ({
                 <XMarkIcon className="w-5 h-5" />
               </button>
             </div>
-            <p className="mt-2 text-sm text-emerald-50/90">{weekLabel}</p>
+            <p className="mt-2 text-xs sm:text-sm text-emerald-50/90">{weekLabel}</p>
           </div>
 
-          <div className="p-5 sm:p-6 space-y-4">
+          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4">
             <div>
               <label className="block text-sm font-semibold text-slate-800 mb-1.5">
                 Register photos <span className="text-red-500">*</span>

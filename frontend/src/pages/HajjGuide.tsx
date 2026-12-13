@@ -615,7 +615,7 @@ const HajjGuide: React.FC = () => {
             role="presentation"
           >
             <div
-              className="hajj-guide-modal hajj-guide-guide-shell flex h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-[2rem] border border-white/10 bg-white shadow-2xl"
+              className="hajj-guide-modal hajj-guide-guide-shell flex h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-[2rem] border border-white/10 bg-white shadow-2xl"
               role="dialog"
               aria-modal="true"
               aria-labelledby="hajj-guide-modal-title"
@@ -765,7 +765,7 @@ const HajjGuide: React.FC = () => {
             role="presentation"
           >
             <div
-              className="hajj-guide-modal flex h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-[2rem] border border-white/10 bg-slate-950 shadow-2xl"
+              className="hajj-guide-modal flex h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-[2rem] border border-white/10 bg-slate-950 shadow-2xl"
               role="dialog"
               aria-modal="true"
               aria-labelledby="hajj-guide-image-modal-title"
