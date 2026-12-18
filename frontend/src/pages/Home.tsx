@@ -10,7 +10,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { useAuth } from '../hooks/useAuth';
 import PageSEO from '../components/PageSEO';
-import RecentPublicGifts from '../components/Maktab/RecentPublicGifts';
+import HomePrayerSummary from '../components/Prayer/HomePrayerSummary';
 import {
   getHomeFeatures,
   HOME_FAQ,
@@ -189,6 +189,7 @@ const Home: React.FC = () => {
               </p>
             </div>
 
+            <HomePrayerSummary userId={user?.id} />
             <h1
               id="home-hero-heading"
               className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl leading-[1.08] max-w-3xl mb-5 home-hero-stage home-hero-stage-2"
@@ -393,8 +394,6 @@ const Home: React.FC = () => {
             </div>
           </div>
         </section>
-
-        <RecentPublicGifts tone="dark" ctaHref="/maktab#sponsor" />
 
         {/* Pillars + trust once */}
         <section

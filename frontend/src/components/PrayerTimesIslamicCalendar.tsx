@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { MoonIcon } from '@heroicons/react/24/solid';
+import { urduMonths } from '../utils/urduHijri';
 
 interface WhiteDays {
   status?: string;
@@ -70,24 +71,24 @@ const normalizeHijriMonthName = (value: string): string => (
 const getUrduHijriMonth = (label: string): string => {
   const norm = normalizeHijriMonthName(label);
   if (!norm) return '';
-  if (norm.includes('muharram')) return 'محرم';
-  if (norm.includes('safar')) return 'صفر';
+  if (norm.includes('muharram')) return urduMonths[0];
+  if (norm.includes('safar')) return urduMonths[1];
   if (norm.includes('rabi')) {
     return /\b(ii|2|thani|akhir|aakhir|akhirah|second)\b/.test(norm) || norm.includes('thani')
-      ? 'ربیع الثانی'
-      : 'ربیع الاول';
+      ? urduMonths[3]
+      : urduMonths[2];
   }
   if (norm.includes('jumad')) {
     return /\b(ii|2|thani|akhir|aakhir|akhirah|second)\b/.test(norm) || norm.includes('thani') || norm.includes('akhir')
-      ? 'جمادی الثانی'
-      : 'جمادی الاول';
+      ? urduMonths[5]
+      : urduMonths[4];
   }
-  if (norm.includes('rajab')) return 'رجب';
-  if (norm.includes('shaban')) return 'شعبان';
-  if (norm.includes('ramad')) return 'رمضان';
-  if (norm.includes('shawwal')) return 'شوال';
-  if (norm.includes('hijj')) return 'ذوالحجہ';
-  if (norm.includes('qidah') || norm.includes('qadah') || norm.includes('qad') || norm.includes('qid')) return 'ذوالقعدہ';
+  if (norm.includes('rajab')) return urduMonths[6];
+  if (norm.includes('shaban')) return urduMonths[7];
+  if (norm.includes('ramad')) return urduMonths[8];
+  if (norm.includes('shawwal')) return urduMonths[9];
+  if (norm.includes('hijj')) return urduMonths[11];
+  if (norm.includes('qidah') || norm.includes('qadah') || norm.includes('qad') || norm.includes('qid')) return urduMonths[10];
   return '';
 };
 
