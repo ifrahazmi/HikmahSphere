@@ -4,7 +4,60 @@ import { formatUrduHijri } from './urduHijri';
 
 const names = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'] as const;
 type Name = typeof names[number];
-type Times = Record<Name, number>;
+export type Times = Record<Name, number>;
+
+export const HOME_PRAYER_CACHE_KEY = 'hikmah-home-prayer-cache';
+
+export type HomePrayerCache = {
+  latitude: number;
+  longitude: number;
+  day: string;
+  timeZone: string;
+  times: Times;
+  adjacentDay?: string;
+  adjacentTimes?: Times;
+  hijriDay?: string;
+  hijri?: string;
+};
+
+const validTimes = (times: unknown): times is Times =>
+  !!times
+  && typeof times === 'object'
+  && names.every(name => Number.isFinite((times as Times)[name]));
+
+export function readHomePrayerCache(): HomePrayerCache | null {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    const parsed = JSON.parse(localStorage.getItem(HOME_PRAYER_CACHE_KEY) || 'null');
+    if (
+      !parsed
+      || !validTimes(parsed.times)
+      || typeof parsed.day !== 'string'
+      || typeof parsed.timeZone !== 'string'
+      || !Number.isFinite(parsed.latitude)
+      || !Number.isFinite(parsed.longitude)
+    ) {
+      return null;
+    }
+    return parsed as HomePrayerCache;
+  } catch {
+    return null;
+  }
+}
+
+export function writeHomePrayerCache(cache: HomePrayerCache) {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(HOME_PRAYER_CACHE_KEY, JSON.stringify(cache));
+  } catch {
+    // Prayer times can still load from the network if storage is full.
+  }
+}
+
+export function cacheMatchesLocation(cache: HomePrayerCache, location: SavedUserLocation) {
+  return Math.abs(cache.latitude - location.latitude) < 0.05
+    && Math.abs(cache.longitude - location.longitude) < 0.05;
+}
 
 export function localDay(now: number, timeZone: string) {
   return new Intl.DateTimeFormat('sv-SE', { timeZone }).format(now);

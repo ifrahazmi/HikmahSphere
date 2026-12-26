@@ -49,9 +49,11 @@ export default function HomePrayerSummary({ userId }: { userId?: string }) {
           </div>
         </div>
       ) : !error && (
-        <p className="my-4">{location === null ? 'Set your location to see local prayer times and the Hijri date.' : 'Loading prayer times…'}</p>
+        <p className="my-4" data-hs-prayer-empty="">
+          {location === null ? 'Set your location to see local prayer times and the Hijri date.' : 'Loading prayer times…'}
+        </p>
       )}
-      {error && <p className="my-4">Some prayer times are unavailable. Check the full schedule.</p>}
+      {error && !prayer && <p className="my-4">Some prayer times are unavailable. Check the full schedule.</p>}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-white/15 pt-3 text-emerald-50">
         <span className="text-sm">{date.format(now)}</span>
         {hijri && <span lang="ur" dir="rtl" className="text-lg leading-loose">{hijri}</span>}
