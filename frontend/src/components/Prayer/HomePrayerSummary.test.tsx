@@ -1,7 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { localDay, parseSchedule, prayerWindow, shiftDay } from '../../utils/homePrayer';
+import {
+  HOME_PRAYER_CACHE_KEY,
+  localDay,
+  parseSchedule,
+  prayerWindow,
+  shiftDay,
+} from '../../utils/homePrayer';
 import { SAVED_LOCATION_STORAGE_KEY } from '../../utils/locationManager';
 import HomePrayerSummary from './HomePrayerSummary';
 
@@ -85,4 +91,25 @@ test('does not fabricate timings after a failed request', async () => {
   showCard();
   await screen.findByText(/prayer times are unavailable/);
   expect(screen.queryByRole('timer')).toBeNull();
+});
+
+test('keeps cached prayer times on screen while a refresh request is still pending', async () => {
+  localStorage.setItem(SAVED_LOCATION_STORAGE_KEY, JSON.stringify({ lat: 10, lon: 70 }));
+  localStorage.setItem(HOME_PRAYER_CACHE_KEY, JSON.stringify({
+    latitude: 10,
+    longitude: 70,
+    day: '2026-12-18',
+    timeZone: 'UTC',
+    times: today,
+    hijriDay: '2026-12-18',
+    hijri: '۹ رمضان ۱۴۴۸ھ',
+  }));
+  jest.spyOn(Date, 'now').mockReturnValue(today.Maghrib - 1000);
+  global.fetch = jest.fn(() => new Promise(() => {}));
+  showCard();
+  expect(screen.getByText('Maghrib')).toBeTruthy();
+  expect(screen.getByRole('timer').textContent).toBe('00:00:01');
+  expect(screen.getByText('۹ رمضان ۱۴۴۸ھ')).toBeTruthy();
+  expect(screen.queryByText(/Loading prayer times/)).toBeNull();
+  expect(screen.queryByText(/Set your location/)).toBeNull();
 });
