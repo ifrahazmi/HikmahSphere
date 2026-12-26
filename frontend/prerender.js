@@ -21,6 +21,7 @@ const FALLBACK_ROUTES = [
   '/maktab',
   '/contact',
   '/hajj-guide',
+  '/halal-check',
   '/prayers',
   '/prayers/qibla',
   '/quran',
@@ -40,7 +41,7 @@ function getRoutes() {
     const routes = locs
       .map((loc) => loc.replace(SITE_ORIGIN, '').replace(/\/$/, '') || '/')
       .filter((route) => route.startsWith('/'));
-    const unique = Array.from(new Set(['/', ...routes]));
+    const unique = Array.from(new Set(['/', '/halal-check', ...routes]));
     if (unique.length > 1) {
       console.log(`🗺  Derived ${unique.length} routes from sitemap.xml`);
       return unique;
@@ -55,8 +56,7 @@ function loadPuppeteer() {
   try {
     return require('puppeteer');
   } catch (_error) {
-    console.warn('⚠ Puppeteer is not installed. Skipping prerender step.');
-    return null;
+    throw new Error('Puppeteer is not installed. Public pages cannot be prerendered.');
   }
 }
 
@@ -95,8 +95,11 @@ function resolveChromiumPath(puppeteer) {
 // Start static server
 function startServer() {
   const server = http.createServer((req, res) => {
-    let filePath = path.join(BUILD_DIR, req.url === '/' ? 'index.html' : req.url);
-    
+    const requestPath = decodeURIComponent((req.url || '/').split('?')[0]);
+    let filePath = path.join(BUILD_DIR, requestPath === '/' ? 'index.html' : requestPath);
+    if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+      filePath = path.join(filePath, 'index.html');
+    }
     if (!fs.existsSync(filePath)) {
       filePath = path.join(BUILD_DIR, 'index.html');
     }
@@ -140,10 +143,13 @@ async function prerenderPage(browser, route) {
     const url = `http://localhost:${PORT}${route}`;
     console.log(`📄 Prerendering: ${url}`);
     
-    await page.goto(url, { waitUntil: 'networkidle0', timeout: 30000 });
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
     
     // Wait for Helmet tags to be injected
-    await page.waitForSelector('meta[name="description"]', { timeout: 5000 });
+    await page.waitForFunction(
+      () => !document.getElementById('seo-summary') && Boolean(document.querySelector('h1')),
+      { timeout: 15000 }
+    );
     
     // Get the full HTML after React and Helmet have rendered
     let html = await page.content();
@@ -178,7 +184,7 @@ async function prerenderPage(browser, route) {
     }
     
   } catch (error) {
-    console.error(`❌ Error prerendering ${route}:`, error.message);
+    throw new Error(`Failed to prerender ${route}: ${error.message}`);
   } finally {
     await page.close();
   }
@@ -202,8 +208,13 @@ async function prerender() {
     console.log('🌐 Using Puppeteer default Chromium.');
   }
 
+  const profileRoot = path.join(__dirname, '.prerender-tmp');
+  fs.mkdirSync(profileRoot, { recursive: true });
+  process.env.TMPDIR = profileRoot;
+
   const launchOptions = {
     headless: true,
+    userDataDir: fs.mkdtempSync(path.join(profileRoot, 'profile-')),
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'],
   };
   if (executablePath) {
@@ -214,21 +225,20 @@ async function prerender() {
   try {
     browser = await puppeteer.launch(launchOptions);
   } catch (launchError) {
-    console.error('❌ Could not launch Chromium for prerendering:', launchError.message);
-    console.error('   Set PUPPETEER_EXECUTABLE_PATH to a valid Chrome/Chromium binary and rebuild.');
     server.close();
-    return;
+    throw new Error(`Could not launch Chromium for prerendering: ${launchError.message}`);
   }
 
   const routes = getRoutes();
 
   try {
     for (const route of routes) {
-      try {
-        await prerenderPage(browser, route);
-      } catch (routeError) {
-        console.error(`❌ Failed to prerender ${route}:`, routeError.message);
-        // Continue with next route
+      await prerenderPage(browser, route);
+      const saved = route === '/' ? path.join(BUILD_DIR, 'index.html') : path.join(BUILD_DIR, route, 'index.html');
+      const html = fs.readFileSync(saved, 'utf8');
+      const canonical = route === '/' ? SITE_ORIGIN : `${SITE_ORIGIN}${route}`;
+      if (!html.includes(canonical) || !/<title>[^<]+<\/title>/i.test(html)) {
+        throw new Error(`Prerendered ${route} is missing its canonical URL or title`);
       }
     }
     
@@ -239,4 +249,7 @@ async function prerender() {
   }
 }
 
-prerender().catch(console.error);
+prerender().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

@@ -51,6 +51,7 @@ import Maktab from './pages/Maktab';
 import HajjGuide from './pages/HajjGuide';
 import HalalCheck from './pages/HalalCheck';
 import SystemStatus from './pages/SystemStatus';
+import NotFound from './pages/NotFound';
 
 // Hooks
 import { useAuth, AuthProvider } from './hooks/useAuth';
@@ -416,13 +417,14 @@ const AppContent: React.FC<{ startupReadiness: StartupReadinessController }> = (
             } 
           />
           <Route 
-            path="/salah-tracker" 
+            path="/salah-tracker"
             element={
               <ProtectedRoute>
                 <SalahTracker />
               </ProtectedRoute>
             } 
           />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
 
