@@ -35,6 +35,7 @@
     "leaflet": "^1.9.4",
     "lucide-react": "^0.331.0",
     "postcss": "^8.4.32",
+    "puppeteer": "^24.43.1",
     "react": "^18.3.1",
     "react-countup": "^6.5.3",
     "react-dom": "^18.3.1",
@@ -55,7 +56,7 @@
     "prestart": "node scripts/strip-broken-zxing-sourcemaps.js",
     "start": "react-scripts start",
     "prebuild": "node scripts/strip-broken-zxing-sourcemaps.js",
-    "build": "react-scripts build && node scripts/generate-bootstrap-manifest.js",
+    "build": "react-scripts build && node scripts/generate-bootstrap-manifest.js && node scripts/generate-seo-html.js && node prerender.js",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
     "prerender": "node prerender.js"
