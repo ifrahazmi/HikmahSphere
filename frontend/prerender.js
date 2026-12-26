@@ -220,6 +220,25 @@ async function prerenderPage(browser, route) {
   }
 }
 
+function seoHtmlReady() {
+  const aboutPage = path.join(BUILD_DIR, 'about', 'index.html');
+  if (!fs.existsSync(path.join(BUILD_DIR, 'index.html')) || !fs.existsSync(aboutPage)) {
+    return false;
+  }
+  const home = fs.readFileSync(path.join(BUILD_DIR, 'index.html'), 'utf8');
+  const about = fs.readFileSync(aboutPage, 'utf8');
+  return home.includes(`href="${SITE_ORIGIN}"`) && about.includes(`href="${SITE_ORIGIN}/about"`);
+}
+
+function skipPrerenderOnVercel(reason) {
+  if (!process.env.VERCEL || !seoHtmlReady()) {
+    return false;
+  }
+  console.warn(`⚠ Skipping Chromium prerender on Vercel: ${reason}`);
+  console.warn('⚠ Unique SEO HTML is already in the build, so the deploy can continue.');
+  return true;
+}
+
 // Main prerender function
 async function prerender() {
   console.log('🚀 Starting prerendering...\n');
@@ -245,7 +264,7 @@ async function prerender() {
   const launchOptions = {
     headless: true,
     userDataDir: fs.mkdtempSync(path.join(profileRoot, 'hs-')),
-    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'],
+    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu', '--disable-dev-shm-usage'],
   };
   if (executablePath) {
     launchOptions.executablePath = executablePath;
@@ -256,6 +275,9 @@ async function prerender() {
     browser = await puppeteer.launch(launchOptions);
   } catch (launchError) {
     server.close();
+    if (skipPrerenderOnVercel(launchError.message)) {
+      return;
+    }
     throw new Error(`Could not launch Chromium for prerendering: ${launchError.message}`);
   }
 
@@ -273,6 +295,11 @@ async function prerender() {
     }
     
     console.log('\n✅ Prerendering complete!');
+  } catch (error) {
+    if (skipPrerenderOnVercel(error.message)) {
+      return;
+    }
+    throw error;
   } finally {
     await browser.close();
     server.close();
@@ -280,6 +307,9 @@ async function prerender() {
 }
 
 prerender().catch((error) => {
+  if (skipPrerenderOnVercel(error.message)) {
+    return;
+  }
   console.error(error);
   process.exit(1);
 });
