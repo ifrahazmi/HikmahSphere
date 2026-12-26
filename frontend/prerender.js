@@ -5,6 +5,7 @@
  */
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const http = require('http');
 
@@ -90,6 +91,35 @@ function resolveChromiumPath(puppeteer) {
   }
 
   return null;
+}
+
+// Chromium's Unix SingletonSocket path must stay under ~108 characters.
+// Prefer a short writable temp dir; fall back if /tmp is unavailable.
+function resolvePrerenderTempRoot() {
+  const candidates = [
+    process.env.PRERENDER_TMPDIR,
+    '/tmp',
+    '/dev/shm',
+    path.join(os.homedir(), '.hs-prerender'),
+    path.join(__dirname, '.prerender-tmp'),
+  ].filter(Boolean);
+
+  for (const candidate of candidates) {
+    try {
+      fs.mkdirSync(candidate, { recursive: true });
+      const probe = path.join(candidate, `.write-probe-${process.pid}`);
+      fs.writeFileSync(probe, 'ok');
+      fs.unlinkSync(probe);
+      const sampleSocket = path.join(candidate, 'org.chromium.Chromium.XXXXXX', 'SingletonSocket');
+      if (sampleSocket.length < 100) {
+        return candidate;
+      }
+    } catch (_error) {
+      // Try the next candidate.
+    }
+  }
+
+  throw new Error('No writable short temp directory is available for Chromium prerendering.');
 }
 
 // Start static server
@@ -208,13 +238,13 @@ async function prerender() {
     console.log('🌐 Using Puppeteer default Chromium.');
   }
 
-  const profileRoot = path.join(__dirname, '.prerender-tmp');
-  fs.mkdirSync(profileRoot, { recursive: true });
+  const profileRoot = resolvePrerenderTempRoot();
   process.env.TMPDIR = profileRoot;
+  console.log(`📁 Using Chromium temp dir: ${profileRoot}`);
 
   const launchOptions = {
     headless: true,
-    userDataDir: fs.mkdtempSync(path.join(profileRoot, 'profile-')),
+    userDataDir: fs.mkdtempSync(path.join(profileRoot, 'hs-')),
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'],
   };
   if (executablePath) {
