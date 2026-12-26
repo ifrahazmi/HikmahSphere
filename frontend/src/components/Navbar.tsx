@@ -528,14 +528,14 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
             )}
           </div>
 
-          <div className="relative z-20 ml-auto xl:hidden flex items-center gap-1 shrink-0">
+          <div className="relative z-20 ml-auto xl:hidden flex items-center gap-0.5 shrink-0">
             {/* Mobile Notification Bell */}
             {user && <NotificationBell />}
 
             {/* Dark Mode Toggle */}
             <button
               onClick={() => toast.success('Coming Soon!')}
-              className={`p-1.5 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors duration-200 ${
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors duration-200 ${
                 isDark
                   ? 'text-gray-300 hover:text-emerald-400'
                   : 'text-gray-700 hover:text-emerald-600'
@@ -544,16 +544,16 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
               aria-label="Toggle dark mode"
             >
               {isDarkMode ? (
-                <SunIcon className="h-5 w-5" />
+                <SunIcon className="h-6 w-6" />
               ) : (
-                <MoonIcon className="h-5 w-5" />
+                <MoonIcon className="h-6 w-6" />
               )}
             </button>
 
             {user && (
               <button
                 onClick={() => setIsSettingsOpen(true)}
-                className={`p-1.5 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors duration-200 ${
+                className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors duration-200 ${
                   isDark
                     ? 'text-gray-300 hover:text-emerald-400'
                     : 'text-gray-700 hover:text-emerald-600'
@@ -561,23 +561,23 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                 title="Settings"
                 aria-label="Settings"
               >
-                <Cog6ToothIcon className="h-5 w-5" />
+                <Cog6ToothIcon className="h-6 w-6" />
               </button>
             )}
 
             <button
               onClick={() => setIsOpen(!isOpen)}
               aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className={`focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 rounded-md p-2 transition-colors duration-200 ${
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 transition-colors duration-200 ${
                 isDark
                   ? 'text-gray-300 hover:text-emerald-400'
                   : 'text-gray-700 hover:text-emerald-600'
               }`}
             >
               {isOpen ? (
-                <XMarkIcon className="h-6 w-6" />
+                <XMarkIcon className="h-7 w-7" />
               ) : (
-                <Bars3Icon className="h-6 w-6" />
+                <Bars3Icon className="h-7 w-7" />
               )}
             </button>
           </div>
@@ -586,7 +586,7 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
 
       {isOpen && (
         <div className="xl:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain">
-          <div className={`px-2 pt-1.5 pb-4 space-y-0.5 sm:px-3 border-t transition-colors duration-200 ${
+          <div className={`px-3 pt-2 pb-5 space-y-1 sm:px-4 border-t transition-colors duration-200 ${
             isDark ? 'bg-gray-900/95 border-gray-700/80' : 'bg-white/95 border-gray-200/80'
           } backdrop-blur-2xl shadow-2xl`}>
             {navigation.map((item) => {
@@ -594,13 +594,13 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                 return (
                   <div
                     key={item.name}
-                    className="rounded-md border border-emerald-100 bg-emerald-50/40 px-2 py-1"
+                    className="rounded-lg border border-emerald-100 bg-emerald-50/40 px-1 py-1"
                     ref={prayerMobileMenuRef}
                   >
                     <button
                       type="button"
                       onClick={() => setIsPrayerMenuOpen((prev) => !prev)}
-                      className={`w-full px-2.5 py-1.5 rounded-md text-sm sm:text-base font-medium transition-colors duration-200 inline-flex items-center justify-between ${
+                      className={`w-full min-h-12 px-3 py-3 rounded-lg text-base font-medium transition-colors duration-200 inline-flex items-center justify-between ${
                         item.current
                           ? isDark
                             ? 'bg-emerald-900 text-emerald-300'
@@ -611,14 +611,14 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                       }`}
                     >
                       Prayer
-                      <ChevronDownIcon className={`h-4 w-4 transition-transform ${isPrayerMenuOpen ? 'rotate-180' : ''}`} />
+                      <ChevronDownIcon className={`h-5 w-5 transition-transform ${isPrayerMenuOpen ? 'rotate-180' : ''}`} />
                     </button>
 
                     {isPrayerMenuOpen && (
-                      <div className="mt-0.5 space-y-0.5">
+                      <div className="mt-1 space-y-1">
                         <button
                           type="button"
-                          className={`block w-full px-3 py-1.5 rounded-md text-left text-sm font-medium ${
+                          className={`flex min-h-11 w-full items-center px-4 py-2.5 rounded-lg text-left text-base font-medium ${
                             isDark
                               ? 'text-gray-300 hover:bg-gray-700 hover:text-emerald-400'
                               : 'text-gray-700 hover:bg-emerald-50 hover:text-emerald-600'
@@ -629,7 +629,7 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                         </button>
                         <button
                           type="button"
-                          className={`block w-full px-3 py-1.5 rounded-md text-left text-sm font-medium ${
+                          className={`flex min-h-11 w-full items-center px-4 py-2.5 rounded-lg text-left text-base font-medium ${
                             isDark
                               ? 'text-gray-300 hover:bg-gray-700 hover:text-emerald-400'
                               : 'text-gray-700 hover:bg-emerald-50 hover:text-emerald-600'
@@ -640,7 +640,7 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                         </button>
                         <button
                           type="button"
-                          className={`block w-full px-3 py-1.5 rounded-md text-left text-sm font-medium ${
+                          className={`flex min-h-11 w-full items-center px-4 py-2.5 rounded-lg text-left text-base font-medium ${
                             isDark
                               ? 'text-gray-300 hover:bg-gray-700 hover:text-emerald-400'
                               : 'text-gray-700 hover:bg-emerald-50 hover:text-emerald-600'
@@ -659,13 +659,13 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                 return (
                   <div
                     key={item.name}
-                    className="rounded-md border border-emerald-100 bg-emerald-50/40 px-2 py-1"
+                    className="rounded-lg border border-emerald-100 bg-emerald-50/40 px-1 py-1"
                     ref={quranMobileMenuRef}
                   >
                     <button
                       type="button"
                       onClick={() => setIsQuranMenuOpen((prev) => !prev)}
-                      className={`w-full px-2.5 py-1.5 rounded-md text-sm sm:text-base font-medium transition-colors duration-200 inline-flex items-center justify-between ${
+                      className={`w-full min-h-12 px-3 py-3 rounded-lg text-base font-medium transition-colors duration-200 inline-flex items-center justify-between ${
                         item.current
                           ? isDark
                             ? 'bg-emerald-900 text-emerald-300'
@@ -676,14 +676,14 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                       }`}
                     >
                       Quran
-                      <ChevronDownIcon className={`h-4 w-4 transition-transform ${isQuranMenuOpen ? 'rotate-180' : ''}`} />
+                      <ChevronDownIcon className={`h-5 w-5 transition-transform ${isQuranMenuOpen ? 'rotate-180' : ''}`} />
                     </button>
 
                     {isQuranMenuOpen && (
-                      <div className="mt-0.5 space-y-0.5">
+                      <div className="mt-1 space-y-1">
                         <button
                           type="button"
-                          className={`block w-full px-3 py-1.5 rounded-md text-left text-sm font-medium ${
+                          className={`flex min-h-11 w-full items-center px-4 py-2.5 rounded-lg text-left text-base font-medium ${
                             isDark
                               ? 'text-gray-300 hover:bg-gray-700 hover:text-emerald-400'
                               : 'text-gray-700 hover:bg-emerald-50 hover:text-emerald-600'
@@ -694,7 +694,7 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                         </button>
                         <button
                           type="button"
-                          className={`block w-full px-3 py-1.5 rounded-md text-left text-sm font-medium ${
+                          className={`flex min-h-11 w-full items-center px-4 py-2.5 rounded-lg text-left text-base font-medium ${
                             isDark
                               ? 'text-gray-300 hover:bg-gray-700 hover:text-emerald-400'
                               : 'text-gray-700 hover:bg-emerald-50 hover:text-emerald-600'
@@ -713,7 +713,7 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                 <Link
                   key={item.name}
                   to={item.href}
-                  className={`block px-3 py-1.5 rounded-md text-sm sm:text-base font-medium transition-colors duration-200 ${
+                  className={`flex min-h-12 items-center px-4 py-3 rounded-lg text-base font-medium transition-colors duration-200 ${
                     item.current
                       ? isDark
                         ? 'bg-emerald-900 text-emerald-300'
@@ -734,7 +734,7 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
             }`}>
               {user ? (
                 <>
-                  <div className="px-3 py-1">
+                  <div className="px-4 py-2">
                     <div className={`text-sm sm:text-base font-medium ${
                       isDark ? 'text-gray-200' : 'text-gray-800'
                     }`}>{user.name}</div>
@@ -744,7 +744,7 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                   </div>
                   <Link
                     to="/profile"
-                    className={`block px-3 py-1.5 text-sm sm:text-base font-medium rounded-md transition-colors duration-200 ${
+                    className={`flex min-h-12 items-center px-4 py-3 text-base font-medium rounded-lg transition-colors duration-200 ${
                       isDark
                         ? 'text-gray-300 hover:text-emerald-400 hover:bg-gray-700'
                         : 'text-gray-700 hover:text-emerald-600 hover:bg-emerald-50'
@@ -759,7 +759,7 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                     <button
                       type="button"
                       onClick={() => setIsMobileToolsOpen((prev) => !prev)}
-                      className={`w-full px-3 py-1.5 rounded-md text-sm sm:text-base font-medium transition-colors duration-200 inline-flex items-center justify-between ${
+                      className={`w-full min-h-12 px-4 py-3 rounded-lg text-base font-medium transition-colors duration-200 inline-flex items-center justify-between ${
                         isDark
                           ? 'text-gray-300 hover:text-emerald-400 hover:bg-gray-700'
                           : 'text-gray-700 hover:text-emerald-600 hover:bg-emerald-50'
@@ -770,14 +770,14 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                         <WrenchScrewdriverIcon className="h-5 w-5 mr-2" />
                         Tools
                       </span>
-                      <ChevronDownIcon className={`h-4 w-4 transition-transform duration-200 ${isMobileToolsOpen ? 'rotate-180' : ''}`} />
+                      <ChevronDownIcon className={`h-5 w-5 transition-transform duration-200 ${isMobileToolsOpen ? 'rotate-180' : ''}`} />
                     </button>
 
                     {isMobileToolsOpen && (
-                      <div className="mt-0.5 pl-3 space-y-0.5">
+                      <div className="mt-1 pl-3 space-y-1">
                         <Link
                           to="/salah-tracker"
-                          className={`flex items-center px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors duration-200 ${
+                          className={`flex min-h-11 items-center px-4 py-2.5 rounded-lg text-base font-medium transition-colors duration-200 ${
                             isDark
                               ? 'text-gray-300 hover:text-emerald-400 hover:bg-gray-700'
                               : 'text-gray-700 hover:text-emerald-600 hover:bg-emerald-50'
@@ -792,7 +792,7 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                         </Link>
                         <Link
                           to="/halal-check"
-                          className={`flex items-center px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors duration-200 ${
+                          className={`flex min-h-11 items-center px-4 py-2.5 rounded-lg text-base font-medium transition-colors duration-200 ${
                             isDark
                               ? 'text-gray-300 hover:text-emerald-400 hover:bg-gray-700'
                               : 'text-gray-700 hover:text-emerald-600 hover:bg-emerald-50'
@@ -811,7 +811,7 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                   {canAccessDashboard && (
                     <Link
                         to="/dashboard"
-                        className={`block px-3 py-1.5 text-sm sm:text-base font-medium rounded-md transition-colors duration-200 ${
+                        className={`flex min-h-12 items-center px-4 py-3 text-base font-medium rounded-lg transition-colors duration-200 ${
                           isDark
                             ? 'text-gray-300 hover:text-emerald-400 hover:bg-gray-700'
                             : 'text-gray-700 hover:text-emerald-600 hover:bg-emerald-50'
@@ -824,7 +824,7 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                   <div className="pt-2 px-1">
                     <button
                       onClick={handleLogout}
-                      className={`flex items-center justify-center w-full px-4 py-2.5 text-sm sm:text-base font-semibold rounded-xl border shadow-sm transition-all duration-200 active:scale-[0.98] ${
+                      className={`flex min-h-12 items-center justify-center w-full px-4 py-3.5 text-base font-semibold rounded-xl border shadow-sm transition-all duration-200 active:scale-[0.98] ${
                         isDark
                           ? 'bg-rose-950/40 border-rose-900/60 text-rose-300 hover:bg-rose-900/60 hover:text-rose-200'
                           : 'bg-rose-50 border-rose-200/90 text-rose-700 hover:bg-rose-100 hover:text-rose-800 hover:border-rose-300'
@@ -838,7 +838,7 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
               ) : (
                 <Link
                   to="/auth"
-                  className="block px-3 py-2 text-base font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-md mx-3"
+                  className="flex min-h-12 items-center justify-center px-4 py-3 text-base font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg mx-1"
                   onClick={() => setIsOpen(false)}
                 >
                   Sign In

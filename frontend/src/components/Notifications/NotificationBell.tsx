@@ -411,7 +411,7 @@ const NotificationBell: React.FC = () => {
         <button
           type="button"
           onClick={handleToggleDropdown}
-          className="relative p-2 text-gray-600 hover:text-emerald-600 hover:bg-emerald-50 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+          className="relative inline-flex min-h-11 min-w-11 items-center justify-center p-2.5 text-gray-600 hover:text-emerald-600 hover:bg-emerald-50 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
           aria-label="Notifications"
         >
           <Bell className="w-6 h-6" />

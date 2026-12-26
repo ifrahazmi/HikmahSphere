@@ -50,7 +50,7 @@ describe('Navbar layout', () => {
   it('stacks the version badge under the name without taking extra width', () => {
     renderNavbar();
 
-    const version = screen.getByText(/v1\.1\.0/);
+    const version = screen.getByText(/v1\.2\.0/);
     expect(version).not.toHaveClass('hidden');
 
     const brandText = screen.getByText('HikmahSphere').closest('div');
@@ -124,6 +124,22 @@ describe('Navbar layout', () => {
 
     expect(screen.getByRole('link', { name: /Muhasabah Tracker/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Halal Check/i })).toBeInTheDocument();
+  });
+
+  it('gives mobile menu rows a larger tap target', () => {
+    const { container } = renderNavbar();
+    fireEvent.click(screen.getByLabelText('Open navigation menu'));
+
+    const mobileDrawer = container.querySelector('.xl\\:hidden.max-h-\\[calc\\(100dvh-4rem\\)\\]');
+    expect(mobileDrawer).toBeTruthy();
+    const home = Array.from(mobileDrawer!.querySelectorAll('a')).find((link) => link.textContent === 'Home');
+    const prayer = Array.from(mobileDrawer!.querySelectorAll('button')).find((button) => button.textContent?.includes('Prayer'));
+    const profile = Array.from(mobileDrawer!.querySelectorAll('a')).find((link) => link.textContent === 'Profile');
+
+    expect(home).toHaveClass('min-h-12');
+    expect(prayer).toHaveClass('min-h-12');
+    expect(profile).toHaveClass('min-h-12');
+    expect(screen.getByLabelText('Close navigation menu')).toHaveClass('min-h-11', 'min-w-11');
   });
 
   it('renders a completely blurred backdrop in mobile mode only when menu is open and dismisses on click or Escape', () => {
