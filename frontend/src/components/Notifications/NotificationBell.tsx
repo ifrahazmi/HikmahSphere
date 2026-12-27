@@ -411,10 +411,10 @@ const NotificationBell: React.FC = () => {
         <button
           type="button"
           onClick={handleToggleDropdown}
-          className="relative inline-flex min-h-11 min-w-11 items-center justify-center p-2.5 text-gray-600 hover:text-emerald-600 hover:bg-emerald-50 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+          className="relative inline-flex min-h-10 min-w-10 items-center justify-center p-2 text-gray-600 hover:text-emerald-600 hover:bg-emerald-50 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
           aria-label="Notifications"
         >
-          <Bell className="w-6 h-6" />
+          <Bell className="w-5 h-5" />
           {unreadCount > 0 && (
             <span className="absolute top-1 right-1 w-5 h-5 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center border-2 border-white animate-pulse">
               {unreadCount > 9 ? '9+' : unreadCount}

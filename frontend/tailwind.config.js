@@ -34,6 +34,7 @@ module.exports = {
         cairo: ['Cairo', 'sans-serif'],
         lateef: ['Lateef', 'serif'],
         hindi: ['Noto Sans Devanagari', 'Noto Sans', 'sans-serif'],
+        outfit: ['Outfit', 'system-ui', 'sans-serif'],
       },
     },
   },
