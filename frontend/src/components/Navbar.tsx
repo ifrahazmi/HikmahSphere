@@ -25,6 +25,20 @@ interface NavbarProps {
 
 const APP_VERSION_LABEL = `v1.2.0 ${process.env.NODE_ENV === 'production' ? 'Prod' : 'Dev'}`;
 
+const mobileMenuItemTone = (isDark: boolean, current = false) =>
+  current
+    ? isDark
+      ? 'bg-emerald-900 text-emerald-200'
+      : 'bg-emerald-100 text-emerald-800'
+    : isDark
+      ? 'text-gray-100 hover:text-emerald-300 hover:bg-gray-700'
+      : 'text-slate-800 hover:text-emerald-700 hover:bg-emerald-50';
+
+const mobileMenuSubitemTone = (isDark: boolean) =>
+  isDark
+    ? 'text-gray-300 hover:bg-gray-700 hover:text-emerald-300'
+    : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-700';
+
 const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
   const { user: authUser, logout, hasRole } = useAuth();
   const { isDarkMode } = useDarkMode();
@@ -43,6 +57,7 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
   const prayerMobileMenuRef = useRef<HTMLDivElement>(null);
   const quranDesktopMenuRef = useRef<HTMLDivElement>(null);
   const quranMobileMenuRef = useRef<HTMLDivElement>(null);
+  const toolsMobileMenuRef = useRef<HTMLDivElement>(null);
 
   const goToPrayerPage = (path: string) => {
     navigate(path);
@@ -181,6 +196,20 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
       };
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const openSection = isPrayerMenuOpen
+      ? prayerMobileMenuRef.current
+      : isQuranMenuOpen
+        ? quranMobileMenuRef.current
+        : isMobileToolsOpen
+          ? toolsMobileMenuRef.current
+          : null;
+    if (typeof openSection?.scrollIntoView === 'function') {
+      openSection.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }, [isOpen, isPrayerMenuOpen, isQuranMenuOpen, isMobileToolsOpen]);
 
   // Check for Super Admin Role
   const isSuperAdmin = hasRole && hasRole(['superadmin']);
@@ -535,7 +564,7 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
             {/* Dark Mode Toggle */}
             <button
               onClick={() => toast.success('Coming Soon!')}
-              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors duration-200 ${
+              className={`inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors duration-200 ${
                 isDark
                   ? 'text-gray-300 hover:text-emerald-400'
                   : 'text-gray-700 hover:text-emerald-600'
@@ -544,16 +573,16 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
               aria-label="Toggle dark mode"
             >
               {isDarkMode ? (
-                <SunIcon className="h-6 w-6" />
+                <SunIcon className="h-5 w-5" />
               ) : (
-                <MoonIcon className="h-6 w-6" />
+                <MoonIcon className="h-5 w-5" />
               )}
             </button>
 
             {user && (
               <button
                 onClick={() => setIsSettingsOpen(true)}
-                className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors duration-200 ${
+                className={`inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors duration-200 ${
                   isDark
                     ? 'text-gray-300 hover:text-emerald-400'
                     : 'text-gray-700 hover:text-emerald-600'
@@ -561,23 +590,23 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                 title="Settings"
                 aria-label="Settings"
               >
-                <Cog6ToothIcon className="h-6 w-6" />
+                <Cog6ToothIcon className="h-5 w-5" />
               </button>
             )}
 
             <button
               onClick={() => setIsOpen(!isOpen)}
               aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 transition-colors duration-200 ${
+              className={`inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 transition-colors duration-200 ${
                 isDark
                   ? 'text-gray-300 hover:text-emerald-400'
                   : 'text-gray-700 hover:text-emerald-600'
               }`}
             >
               {isOpen ? (
-                <XMarkIcon className="h-7 w-7" />
+                <XMarkIcon className="h-6 w-6" />
               ) : (
-                <Bars3Icon className="h-7 w-7" />
+                <Bars3Icon className="h-6 w-6" />
               )}
             </button>
           </div>
@@ -585,8 +614,8 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
       </div>
 
       {isOpen && (
-        <div className="xl:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain">
-          <div className={`px-3 pt-2 pb-5 space-y-1 sm:px-4 border-t transition-colors duration-200 ${
+        <div className="xl:hidden max-h-[calc(100dvh-4rem)] overflow-x-hidden overflow-y-auto overscroll-contain">
+          <div className={`font-outfit px-3 pt-2 pb-4 space-y-1 sm:px-4 border-t transition-colors duration-200 ${
             isDark ? 'bg-gray-900/95 border-gray-700/80' : 'bg-white/95 border-gray-200/80'
           } backdrop-blur-2xl shadow-2xl`}>
             {navigation.map((item) => {
@@ -594,57 +623,37 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                 return (
                   <div
                     key={item.name}
-                    className="rounded-lg border border-emerald-100 bg-emerald-50/40 px-1 py-1"
+                    className="w-full max-w-full overflow-hidden rounded-lg border border-emerald-100 bg-emerald-50/40"
                     ref={prayerMobileMenuRef}
                   >
                     <button
                       type="button"
                       onClick={() => setIsPrayerMenuOpen((prev) => !prev)}
-                      className={`w-full min-h-12 px-3 py-3 rounded-lg text-base font-medium transition-colors duration-200 inline-flex items-center justify-between ${
-                        item.current
-                          ? isDark
-                            ? 'bg-emerald-900 text-emerald-300'
-                            : 'bg-emerald-100 text-emerald-700'
-                          : isDark
-                          ? 'text-gray-300 hover:text-emerald-400 hover:bg-gray-700'
-                          : 'text-gray-700 hover:text-emerald-600 hover:bg-emerald-50'
-                      }`}
+                      className={`box-border w-full min-h-10 max-w-full px-3.5 py-2 rounded-lg text-[15px] font-semibold tracking-[0.01em] leading-snug transition-colors duration-200 inline-flex items-center justify-between ${mobileMenuItemTone(isDark, item.current)}`}
                     >
                       Prayer
-                      <ChevronDownIcon className={`h-5 w-5 transition-transform ${isPrayerMenuOpen ? 'rotate-180' : ''}`} />
+                      <ChevronDownIcon className={`h-4 w-4 shrink-0 transition-transform ${isPrayerMenuOpen ? 'rotate-180' : ''}`} />
                     </button>
 
                     {isPrayerMenuOpen && (
-                      <div className="mt-1 space-y-1">
+                      <div className="w-full max-w-full overflow-hidden border-t border-emerald-100 px-1 py-1 space-y-0.5">
                         <button
                           type="button"
-                          className={`flex min-h-11 w-full items-center px-4 py-2.5 rounded-lg text-left text-base font-medium ${
-                            isDark
-                              ? 'text-gray-300 hover:bg-gray-700 hover:text-emerald-400'
-                              : 'text-gray-700 hover:bg-emerald-50 hover:text-emerald-600'
-                          }`}
+                          className={`box-border flex min-h-10 w-full max-w-full min-w-0 items-center px-3.5 py-2 rounded-md text-left text-[13.5px] font-medium tracking-[0.01em] leading-snug ${mobileMenuSubitemTone(isDark)}`}
                           onClick={() => goToPrayerPage('/prayers')}
                         >
                           Prayer Times
                         </button>
                         <button
                           type="button"
-                          className={`flex min-h-11 w-full items-center px-4 py-2.5 rounded-lg text-left text-base font-medium ${
-                            isDark
-                              ? 'text-gray-300 hover:bg-gray-700 hover:text-emerald-400'
-                              : 'text-gray-700 hover:bg-emerald-50 hover:text-emerald-600'
-                          }`}
+                          className={`box-border flex min-h-10 w-full max-w-full min-w-0 items-center px-3.5 py-2 rounded-md text-left text-[13.5px] font-medium tracking-[0.01em] leading-snug ${mobileMenuSubitemTone(isDark)}`}
                           onClick={() => goToPrayerPage('/prayers/qibla')}
                         >
                           Qibla Direction
                         </button>
                         <button
                           type="button"
-                          className={`flex min-h-11 w-full items-center px-4 py-2.5 rounded-lg text-left text-base font-medium ${
-                            isDark
-                              ? 'text-gray-300 hover:bg-gray-700 hover:text-emerald-400'
-                              : 'text-gray-700 hover:bg-emerald-50 hover:text-emerald-600'
-                          }`}
+                          className={`box-border flex min-h-10 w-full max-w-full min-w-0 items-center px-3.5 py-2 rounded-md text-left text-[13.5px] font-medium tracking-[0.01em] leading-snug ${mobileMenuSubitemTone(isDark)}`}
                           onClick={() => goToPrayerPage('/prayers?tab=mosques')}
                         >
                           Find Mosque
@@ -659,46 +668,30 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                 return (
                   <div
                     key={item.name}
-                    className="rounded-lg border border-emerald-100 bg-emerald-50/40 px-1 py-1"
+                    className="w-full max-w-full overflow-hidden rounded-lg border border-emerald-100 bg-emerald-50/40"
                     ref={quranMobileMenuRef}
                   >
                     <button
                       type="button"
                       onClick={() => setIsQuranMenuOpen((prev) => !prev)}
-                      className={`w-full min-h-12 px-3 py-3 rounded-lg text-base font-medium transition-colors duration-200 inline-flex items-center justify-between ${
-                        item.current
-                          ? isDark
-                            ? 'bg-emerald-900 text-emerald-300'
-                            : 'bg-emerald-100 text-emerald-700'
-                          : isDark
-                          ? 'text-gray-300 hover:text-emerald-400 hover:bg-gray-700'
-                          : 'text-gray-700 hover:text-emerald-600 hover:bg-emerald-50'
-                      }`}
+                      className={`box-border w-full min-h-10 max-w-full px-3.5 py-2 rounded-lg text-[15px] font-semibold tracking-[0.01em] leading-snug transition-colors duration-200 inline-flex items-center justify-between ${mobileMenuItemTone(isDark, item.current)}`}
                     >
                       Quran
-                      <ChevronDownIcon className={`h-5 w-5 transition-transform ${isQuranMenuOpen ? 'rotate-180' : ''}`} />
+                      <ChevronDownIcon className={`h-4 w-4 shrink-0 transition-transform ${isQuranMenuOpen ? 'rotate-180' : ''}`} />
                     </button>
 
                     {isQuranMenuOpen && (
-                      <div className="mt-1 space-y-1">
+                      <div className="w-full max-w-full overflow-hidden border-t border-emerald-100 px-1 py-1 space-y-0.5">
                         <button
                           type="button"
-                          className={`flex min-h-11 w-full items-center px-4 py-2.5 rounded-lg text-left text-base font-medium ${
-                            isDark
-                              ? 'text-gray-300 hover:bg-gray-700 hover:text-emerald-400'
-                              : 'text-gray-700 hover:bg-emerald-50 hover:text-emerald-600'
-                          }`}
+                          className={`box-border flex min-h-10 w-full max-w-full min-w-0 items-center whitespace-normal px-3.5 py-2 rounded-md text-left text-[13.5px] font-medium tracking-[0.01em] leading-snug ${mobileMenuSubitemTone(isDark)}`}
                           onClick={() => goToQuranPage('/quran')}
                         >
                           Quran and Translation
                         </button>
                         <button
                           type="button"
-                          className={`flex min-h-11 w-full items-center px-4 py-2.5 rounded-lg text-left text-base font-medium ${
-                            isDark
-                              ? 'text-gray-300 hover:bg-gray-700 hover:text-emerald-400'
-                              : 'text-gray-700 hover:bg-emerald-50 hover:text-emerald-600'
-                          }`}
+                          className={`box-border flex min-h-10 w-full max-w-full min-w-0 items-center whitespace-normal px-3.5 py-2 rounded-md text-left text-[13.5px] font-medium tracking-[0.01em] leading-snug ${mobileMenuSubitemTone(isDark)}`}
                           onClick={() => goToQuranPage('/quran/tafsir')}
                         >
                           Tafsir e Quran
@@ -713,15 +706,7 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                 <Link
                   key={item.name}
                   to={item.href}
-                  className={`flex min-h-12 items-center px-4 py-3 rounded-lg text-base font-medium transition-colors duration-200 ${
-                    item.current
-                      ? isDark
-                        ? 'bg-emerald-900 text-emerald-300'
-                        : 'bg-emerald-100 text-emerald-700'
-                      : isDark
-                      ? 'text-gray-300 hover:text-emerald-400 hover:bg-gray-700'
-                      : 'text-gray-700 hover:text-emerald-600 hover:bg-emerald-50'
-                  }`}
+                  className={`box-border flex min-h-10 max-w-full items-center px-3.5 py-2 rounded-lg text-[15px] font-semibold tracking-[0.01em] leading-snug transition-colors duration-200 ${mobileMenuItemTone(isDark, item.current)}`}
                   onClick={() => setIsOpen(false)}
                 >
                   {item.name}
@@ -735,74 +720,61 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
               {user ? (
                 <>
                   <div className="px-4 py-2">
-                    <div className={`text-sm sm:text-base font-medium ${
-                      isDark ? 'text-gray-200' : 'text-gray-800'
+                    <div className={`text-[15px] font-semibold tracking-[0.01em] ${
+                      isDark ? 'text-gray-100' : 'text-slate-800'
                     }`}>{user.name}</div>
-                    <div className={`text-xs sm:text-sm ${
-                      isDark ? 'text-gray-400' : 'text-gray-500'
+                    <div className={`text-[12.5px] font-medium tracking-[0.01em] ${
+                      isDark ? 'text-gray-400' : 'text-slate-500'
                     }`}>{user.email}</div>
                   </div>
                   <Link
                     to="/profile"
-                    className={`flex min-h-12 items-center px-4 py-3 text-base font-medium rounded-lg transition-colors duration-200 ${
-                      isDark
-                        ? 'text-gray-300 hover:text-emerald-400 hover:bg-gray-700'
-                        : 'text-gray-700 hover:text-emerald-600 hover:bg-emerald-50'
-                    }`}
+                    className={`box-border flex min-h-10 max-w-full items-center px-3.5 py-2 text-[15px] font-semibold tracking-[0.01em] leading-snug rounded-lg transition-colors duration-200 ${mobileMenuItemTone(isDark)}`}
                     onClick={() => setIsOpen(false)}
                   >
                     Profile
                   </Link>
 
                   {/* Mobile Tools Collapsible */}
-                  <div className="rounded-md">
+                  <div
+                    className="w-full max-w-full overflow-hidden rounded-lg"
+                    ref={toolsMobileMenuRef}
+                  >
                     <button
                       type="button"
                       onClick={() => setIsMobileToolsOpen((prev) => !prev)}
-                      className={`w-full min-h-12 px-4 py-3 rounded-lg text-base font-medium transition-colors duration-200 inline-flex items-center justify-between ${
-                        isDark
-                          ? 'text-gray-300 hover:text-emerald-400 hover:bg-gray-700'
-                          : 'text-gray-700 hover:text-emerald-600 hover:bg-emerald-50'
-                      }`}
+                      className={`box-border w-full min-h-10 max-w-full px-3.5 py-2 rounded-lg text-[15px] font-semibold tracking-[0.01em] leading-snug transition-colors duration-200 inline-flex items-center justify-between ${mobileMenuItemTone(isDark)}`}
                       aria-expanded={isMobileToolsOpen}
                     >
                       <span className="inline-flex items-center">
                         <WrenchScrewdriverIcon className="h-5 w-5 mr-2" />
                         Tools
                       </span>
-                      <ChevronDownIcon className={`h-5 w-5 transition-transform duration-200 ${isMobileToolsOpen ? 'rotate-180' : ''}`} />
+                      <ChevronDownIcon className={`h-4 w-4 shrink-0 transition-transform duration-200 ${isMobileToolsOpen ? 'rotate-180' : ''}`} />
                     </button>
 
                     {isMobileToolsOpen && (
-                      <div className="mt-1 pl-3 space-y-1">
+                      <div className="w-full max-w-full overflow-hidden px-1 pb-1 space-y-0.5">
                         <Link
                           to="/salah-tracker"
-                          className={`flex min-h-11 items-center px-4 py-2.5 rounded-lg text-base font-medium transition-colors duration-200 ${
-                            isDark
-                              ? 'text-gray-300 hover:text-emerald-400 hover:bg-gray-700'
-                              : 'text-gray-700 hover:text-emerald-600 hover:bg-emerald-50'
-                          }`}
+                          className={`box-border flex min-h-10 w-full max-w-full min-w-0 items-center whitespace-normal px-3.5 py-2 rounded-md text-[13.5px] font-medium tracking-[0.01em] leading-snug transition-colors duration-200 ${mobileMenuSubitemTone(isDark)}`}
                           onClick={() => {
                             setIsOpen(false);
                             setIsMobileToolsOpen(false);
                           }}
                         >
-                          <CalendarDaysIcon className="h-4 w-4 mr-2" />
+                          <CalendarDaysIcon className="h-4 w-4 mr-2 shrink-0" />
                           Muhasabah Tracker
                         </Link>
                         <Link
                           to="/halal-check"
-                          className={`flex min-h-11 items-center px-4 py-2.5 rounded-lg text-base font-medium transition-colors duration-200 ${
-                            isDark
-                              ? 'text-gray-300 hover:text-emerald-400 hover:bg-gray-700'
-                              : 'text-gray-700 hover:text-emerald-600 hover:bg-emerald-50'
-                          }`}
+                          className={`box-border flex min-h-10 w-full max-w-full min-w-0 items-center whitespace-normal px-3.5 py-2 rounded-md text-[13.5px] font-medium tracking-[0.01em] leading-snug transition-colors duration-200 ${mobileMenuSubitemTone(isDark)}`}
                           onClick={() => {
                             setIsOpen(false);
                             setIsMobileToolsOpen(false);
                           }}
                         >
-                          <ShieldCheckIcon className="h-4 w-4 mr-2" />
+                          <ShieldCheckIcon className="h-4 w-4 mr-2 shrink-0" />
                           Halal Check
                         </Link>
                       </div>
@@ -811,11 +783,7 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                   {canAccessDashboard && (
                     <Link
                         to="/dashboard"
-                        className={`flex min-h-12 items-center px-4 py-3 text-base font-medium rounded-lg transition-colors duration-200 ${
-                          isDark
-                            ? 'text-gray-300 hover:text-emerald-400 hover:bg-gray-700'
-                            : 'text-gray-700 hover:text-emerald-600 hover:bg-emerald-50'
-                        }`}
+                        className={`box-border flex min-h-10 max-w-full items-center px-3.5 py-2 text-[15px] font-semibold tracking-[0.01em] leading-snug rounded-lg transition-colors duration-200 ${mobileMenuItemTone(isDark)}`}
                         onClick={() => setIsOpen(false)}
                     >
                         {isSuperAdmin ? 'Dashboard' : 'Fund Management'}
@@ -824,7 +792,7 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
                   <div className="pt-2 px-1">
                     <button
                       onClick={handleLogout}
-                      className={`flex min-h-12 items-center justify-center w-full px-4 py-3.5 text-base font-semibold rounded-xl border shadow-sm transition-all duration-200 active:scale-[0.98] ${
+                      className={`box-border flex min-h-10 max-w-full items-center justify-center w-full px-4 py-2 text-[15px] font-semibold tracking-[0.02em] rounded-xl border shadow-sm transition-all duration-200 active:scale-[0.98] ${
                         isDark
                           ? 'bg-rose-950/40 border-rose-900/60 text-rose-300 hover:bg-rose-900/60 hover:text-rose-200'
                           : 'bg-rose-50 border-rose-200/90 text-rose-700 hover:bg-rose-100 hover:text-rose-800 hover:border-rose-300'
@@ -838,7 +806,7 @@ const Navbar: React.FC<NavbarProps> = ({ user: propUser }) => {
               ) : (
                 <Link
                   to="/auth"
-                  className="flex min-h-12 items-center justify-center px-4 py-3 text-base font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg mx-1"
+                  className="box-border flex min-h-10 max-w-full items-center justify-center px-4 py-2 text-[15px] font-semibold tracking-[0.02em] text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg"
                   onClick={() => setIsOpen(false)}
                 >
                   Sign In

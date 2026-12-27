@@ -136,10 +136,10 @@ describe('Navbar layout', () => {
     const prayer = Array.from(mobileDrawer!.querySelectorAll('button')).find((button) => button.textContent?.includes('Prayer'));
     const profile = Array.from(mobileDrawer!.querySelectorAll('a')).find((link) => link.textContent === 'Profile');
 
-    expect(home).toHaveClass('min-h-12');
-    expect(prayer).toHaveClass('min-h-12');
-    expect(profile).toHaveClass('min-h-12');
-    expect(screen.getByLabelText('Close navigation menu')).toHaveClass('min-h-11', 'min-w-11');
+    expect(home).toHaveClass('min-h-10');
+    expect(prayer).toHaveClass('min-h-10', 'max-w-full');
+    expect(profile).toHaveClass('min-h-10');
+    expect(screen.getByLabelText('Close navigation menu')).toHaveClass('min-h-10', 'min-w-10');
   });
 
   it('renders a completely blurred backdrop in mobile mode only when menu is open and dismisses on click or Escape', () => {
